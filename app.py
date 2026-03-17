@@ -12,7 +12,7 @@ app = Flask(__name__)
 app.secret_key = os.getenv('SECRET_KEY')
 
 # Spotify configuration
-REDIRECT_URI = 'http://127.0.0.1:8888/callback'
+REDIRECT_URI = os.getenv('REDIRECT_URI', 'http://127.0.0.1:8888/callback')
 SCOPE = 'user-read-currently-playing user-modify-playback-state user-read-playback-state playlist-read-private'
 
 @app.route('/clear-session')
