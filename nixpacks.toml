@@ -1,0 +1,7 @@
+providers = ["python"]
+
+[phases.install]
+cmds = ["pip install flask spotipy python-dotenv gunicorn"]
+
+[start]
+cmd = "gunicorn app:app --bind 0.0.0.0:$PORT"
