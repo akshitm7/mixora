@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mixora - Player</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/color-thief/2.3.0/color-thief.umd.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/chroma-js/2.4.2/chroma.min.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+        :root {
+            --c1: #1a0a2e;
+            --c2: #0d1f3c;
+            --c3: #0a2a1e;
+            --accent: #1DB954;
+        }
+
+        html, body {
+            width: 100%; height: 100%;
+            overflow: hidden;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            color: #fff;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ═══════════════════════════════════════
+           ANIMATED BACKGROUND SYSTEM
+           ═══════════════════════════════════════ */
+        #bg {
+            position: fixed;
+            inset: 0;
+            overflow: hidden;
+            background: #050505;
+            z-index: 0;
+        }
+
+        /* Static blurred image layer at low opacity */
+        #bg-img {
+            position: absolute;
+            inset: -10%;
+            width: 120%; height: 120%;
+            background-size: cover;
+            background-position: center;
+            filter: blur(80px) brightness(0.25) saturate(200%);
+            transition: background-image 2s ease;
+        }
+
+        /* Animated color orbs drift around */
+        .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.6;
+            will-change: transform;
+            animation: drift linear infinite;
+        }
+
+        #orb1 {
+            width: 55vw; height: 55vw;
+            background: var(--c1);
+            top: -15%; left: -10%;
+            animation-duration: 18s;
+            animation-delay: 0s;
+        }
+        #orb2 {
+            width: 45vw; height: 45vw;
+            background: var(--c2);
+            top: 20%; right: -15%;
+            animation-duration: 22s;
+            animation-delay: -6s;
+        }
+        #orb3 {
+            width: 40vw; height: 40vw;
+            background: var(--c3);
+            bottom: -10%; left: 25%;
+            animation-duration: 15s;
+            animation-delay: -10s;
+        }
+
+        @keyframes drift {
+            0%   { transform: translate(0, 0) rotate(0deg); }
+            25%  { transform: translate(5vw, -4vh) rotate(90deg); }
+            50%  { transform: translate(8vw,  6vh) rotate(180deg); }
+            75%  { transform: translate(-4vw, 8vh) rotate(270deg); }
+            100% { transform: translate(0, 0) rotate(360deg); }
+        }
+
+        /* Dark vignette */
+        #vignette {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(ellipse at center, transparent 0%, rgba(0,0,0,0.65) 100%);
+            z-index: 1;
+        }
+
+        /* ═══════════════════════════════════════
+           PLAYER LAYOUT — top/bottom split
+           ═══════════════════════════════════════ */
+        #app {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 3.5rem 2rem 3rem;
+        }
+
+        /* ── Fullscreen button ── */
+        #fullscreen-btn {
+            position: absolute;
+            top: 1.2rem;
+            right: 1.2rem;
+            background: rgba(0,0,0,0.35);
+            border: 1px solid rgba(255,255,255,0.15);
+            backdrop-filter: blur(12px);
+            color: rgba(255,255,255,0.8);
+            cursor: pointer;
+            width: 40px; height: 40px;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            transition: all 0.25s;
+            z-index: 20;
+        }
+
+        #fullscreen-btn:hover { background: rgba(0,0,0,0.6); color: #fff; transform: scale(1.08); }
+        #fullscreen-btn svg { width: 17px; height: 17px; fill: currentColor; }
+
+        /* ── Album art (top half, centered) ── */
+        .art-section {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+        }
+
+        .art-wrap {
+            position: relative;
+            width: min(300px, 48vw, 42vh);
+            aspect-ratio: 1;
+        }
+
+        #cover-art {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 20px;
+            box-shadow: 0 40px 80px rgba(0,0,0,0.7), 0 0 0 1px rgba(255,255,255,0.06);
+            display: block;
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        #cover-art:hover { transform: scale(1.02); }
+
+        .art-glow {
+            position: absolute;
+            inset: 10%;
+            border-radius: 20px;
+            filter: blur(45px);
+            opacity: 0.55;
+            z-index: -1;
+            animation: breathe 4s ease-in-out infinite alternate;
+            transition: background 1.5s ease;
+        }
+
+        @keyframes breathe {
+            from { transform: scale(0.9); opacity: 0.4; }
+            to   { transform: scale(1.1); opacity: 0.7; }
+        }
+
+        /* ── Fullscreen: scale cover art up proportionally ── */
+        body.is-fullscreen .art-wrap {
+            width: min(390px, 44vw, 48vh);
+            transition: width 0.5s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        body.is-fullscreen .controls-section {
+            max-width: 620px;
+        }
+
+        body.is-fullscreen #track-name {
+            font-size: clamp(2.2rem, 4vw, 2.8rem);
+        }
+
+        body.is-fullscreen #artist-name {
+            font-size: clamp(1.15rem, 2vw, 1.4rem);
+        }
+
+        body.is-fullscreen .play-btn {
+            width: 82px; height: 82px;
+        }
+
+        body.is-fullscreen .play-btn svg {
+            width: 38px; height: 38px;
+        }
+
+        /* Smooth transition on art-wrap size change */
+        .art-wrap {
+            transition: width 0.5s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        /* ── Bottom controls section (separate from art) ── */
+        .controls-section {
+            width: 100%;
+            max-width: 480px;
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+            flex-shrink: 0;
+        }
+
+        /* Track info */
+        .track-info {
+            margin-bottom: 1.4rem;
+        }
+
+        .text-scroll-wrapper {
+            overflow: hidden;
+            white-space: nowrap;
+            -webkit-mask-image: linear-gradient(to right, black 80%, transparent 100%);
+            mask-image: linear-gradient(to right, black 80%, transparent 100%);
+        }
+
+        .text-scroll-wrapper:hover {
+            -webkit-mask-image: none;
+            mask-image: none;
+        }
+
+        @keyframes marquee-scroll {
+            0%   { transform: translateX(0); }
+            10%  { transform: translateX(0); }
+            90%  { transform: translateX(var(--sd, -50%)); }
+            100% { transform: translateX(var(--sd, -50%)); }
+        }
+
+        .text-scroll-wrapper:hover .scrolling-text {
+            animation: marquee-scroll 4s ease-in-out forwards;
+        }
+
+        .scrolling-text { display: inline-block; }
+
+        #track-name {
+            font-size: clamp(1.7rem, 3.5vw, 2.2rem);
+            font-weight: 800;
+            letter-spacing: -0.04em;
+            line-height: 1.1;
+            text-shadow: 0 4px 20px rgba(0,0,0,0.8);
+        }
+
+        #artist-name {
+            font-size: clamp(0.95rem, 1.8vw, 1.15rem);
+            font-weight: 500;
+            color: rgba(255,255,255,0.6);
+            margin-top: 4px;
+        }
+
+        /* Progress bar */
+        .progress-container {
+            width: 100%;
+            height: 26px;
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            margin-bottom: 1.5rem;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 3px;
+            background: rgba(255,255,255,0.18);
+            border-radius: 4px;
+            position: relative;
+            transition: height 0.15s;
+        }
+
+        .progress-container:hover .progress-track { height: 5px; }
+
+        .progress-bar {
+            width: 0%;
+            height: 100%;
+            background: #fff;
+            border-radius: 4px;
+            position: relative;
+            transition: width 0.1s linear, background 1.5s;
+        }
+
+        .progress-playhead {
+            position: absolute;
+            right: -6px; top: 50%;
+            transform: translateY(-50%) scale(0);
+            width: 14px; height: 14px;
+            border-radius: 50%;
+            background: #fff;
+            box-shadow: 0 0 10px rgba(255,255,255,0.8);
+            opacity: 0;
+            transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.2s;
+        }
+
+        .progress-container:hover .progress-playhead {
+            opacity: 1;
+            transform: translateY(-50%) scale(1);
+        }
+
+        /* Playback buttons */
+        .controls {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 2.5rem;
+        }
+
+        .control-btn {
+            background: transparent;
+            border: none;
+            color: rgba(255,255,255,0.8);
+            cursor: pointer;
+            width: 50px; height: 50px;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            transition: all 0.25s ease;
+        }
+
+        .control-btn svg { fill: currentColor; width: 26px; height: 26px; }
+
+        .control-btn:not(.play-btn):hover {
+            color: #fff;
+            transform: scale(1.1);
+            background: rgba(255,255,255,0.1);
+        }
+
+        .play-btn {
+            background: #fff;
+            color: #000 !important;
+            width: 68px; height: 68px;
+            box-shadow: 0 8px 40px rgba(0,0,0,0.5);
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .play-btn svg { width: 30px; height: 30px; }
+        .play-btn:hover { transform: scale(1.08); box-shadow: 0 15px 50px rgba(255,255,255,0.2); }
+        .play-btn:active { transform: scale(0.95); }
+
+        .control-btn.active:not(.play-btn) {
+            color: var(--accent);
+            transform: scale(0.9);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ─── Animated background ─── -->
+    <div id="bg">
+        <div id="bg-img"></div>
+        <div class="orb" id="orb1"></div>
+        <div class="orb" id="orb2"></div>
+        <div class="orb" id="orb3"></div>
+    </div>
+    <div id="vignette"></div>
+
+    <!-- ─── App layout ─── -->
+    <div id="app">
+
+        <!-- Fullscreen toggle -->
+        <button id="fullscreen-btn" aria-label="Toggle fullscreen">
+            <svg id="fs-enter" viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
+            <svg id="fs-exit"  viewBox="0 0 24 24" style="display:none"><path d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z"/></svg>
+        </button>
+
+        <!-- Album art — top natural section -->
+        <div class="art-section">
+            <div class="art-wrap">
+                <div class="art-glow" id="art-glow"></div>
+                <img id="cover-art" src="" alt="Album Art" crossorigin="anonymous">
+            </div>
+        </div>
+
+        <!-- Controls — clearly separated below art -->
+        <div class="controls-section">
+            <div class="track-info">
+                <div class="text-scroll-wrapper">
+                    <h2 id="track-name" class="scrolling-text">Loading...</h2>
+                </div>
+                <div class="text-scroll-wrapper">
+                    <p id="artist-name" class="scrolling-text">Please wait</p>
+                </div>
+            </div>
+
+            <div class="progress-container" id="progress-container">
+                <div class="progress-track">
+                    <div class="progress-bar" id="progress-bar">
+                        <div class="progress-playhead"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="controls">
+                <button id="prev-btn" class="control-btn" aria-label="Previous">
+                    <svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
+                </button>
+                <button id="play-pause-button" class="control-btn play-btn" aria-label="Play/Pause">
+                    <svg id="play-icon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                    <svg id="pause-icon" viewBox="0 0 24 24" style="display:none"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                </button>
+                <button id="next-btn" class="control-btn" aria-label="Next">
+                    <svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const coverArt          = document.getElementById('cover-art');
+        const bgImg             = document.getElementById('bg-img');
+        const artGlow           = document.getElementById('art-glow');
+        const trackName         = document.getElementById('track-name');
+        const artistName        = document.getElementById('artist-name');
+        const progressBar       = document.getElementById('progress-bar');
+        const progressContainer = document.getElementById('progress-container');
+        const playPauseButton   = document.getElementById('play-pause-button');
+        const playIcon          = document.getElementById('play-icon');
+        const pauseIcon         = document.getElementById('pause-icon');
+        const prevBtn           = document.getElementById('prev-btn');
+        const nextBtn           = document.getElementById('next-btn');
+        const fullscreenBtn     = document.getElementById('fullscreen-btn');
+        const fsEnter           = document.getElementById('fs-enter');
+        const fsExit            = document.getElementById('fs-exit');
+        const orb1              = document.getElementById('orb1');
+        const orb2              = document.getElementById('orb2');
+        const orb3              = document.getElementById('orb3');
+
+        let isPlaying = false;
+        let duration  = 0;
+        let currentTime = 0;
+        let currentCover = '';
+
+        /* ── Apply extracted colors ── */
+        function applyColors(imgEl) {
+            try {
+                const ct = new ColorThief();
+                const palette = ct.getPalette(imgEl, 5);
+
+                const c = [0,1,2].map(i =>
+                    chroma(palette[i] || palette[0]).saturate(2.5).css()
+                );
+
+                // Set CSS vars for orbs
+                document.documentElement.style.setProperty('--c1', c[0]);
+                document.documentElement.style.setProperty('--c2', c[1]);
+                document.documentElement.style.setProperty('--c3', c[2]);
+
+                // Repaint orbs
+                orb1.style.background = c[0];
+                orb2.style.background = c[1];
+                orb3.style.background = c[2];
+
+                // Glow under cover
+                artGlow.style.background = c[0];
+
+                // Progress accent
+                progressBar.style.background = '#fff';
+
+            } catch(e) {}
+        }
+
+        /* ── Data sync ── */
+        function sync() {
+            fetch('/current-track')
+                .then(r => r.json())
+                .then(d => {
+                    if (d.error) return;
+
+                    trackName.textContent  = d.name;
+                    artistName.textContent = d.artist;
+
+                    if (d.cover_art && d.cover_art !== currentCover) {
+                        currentCover = d.cover_art;
+                        coverArt.src = d.cover_art;
+                        bgImg.style.backgroundImage  = `url('${d.cover_art}')`;
+                        coverArt.onload = () => applyColors(coverArt);
+                    }
+
+                    isPlaying   = d.is_playing;
+                    duration    = d.duration;
+                    currentTime = d.current_time;
+
+                    playIcon.style.display  = isPlaying ? 'none'  : 'block';
+                    pauseIcon.style.display = isPlaying ? 'block' : 'none';
+                    artGlow.style.animationPlayState = isPlaying ? 'running' : 'paused';
+
+                    if (duration) progressBar.style.width = `${(currentTime / duration) * 100}%`;
+                })
+                .catch(() => {});
+        }
+
+        /* ── Seek ── */
+        progressContainer.addEventListener('click', e => {
+            const t = (e.offsetX / progressContainer.clientWidth) * duration;
+            currentTime = t;
+            progressBar.style.width = `${(t / duration) * 100}%`;
+            fetch('/seek', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ time: t })
+            });
+        });
+
+        /* ── Play/Pause ── */
+        playPauseButton.addEventListener('click', () => {
+            isPlaying = !isPlaying;
+            playIcon.style.display  = isPlaying ? 'none'  : 'block';
+            pauseIcon.style.display = isPlaying ? 'block' : 'none';
+            fetch(`/control/${isPlaying ? 'play' : 'pause'}`, { method: 'POST' })
+                .catch(() => { isPlaying = !isPlaying; });
+        });
+
+        /* ── Skip ── */
+        prevBtn.addEventListener('click', () => {
+            prevBtn.classList.add('active');
+            setTimeout(() => prevBtn.classList.remove('active'), 400);
+            fetch('/prev-song', { method: 'POST' });
+            setTimeout(sync, 400);
+        });
+
+        nextBtn.addEventListener('click', () => {
+            nextBtn.classList.add('active');
+            setTimeout(() => nextBtn.classList.remove('active'), 400);
+            fetch('/next-song', { method: 'POST' });
+            setTimeout(sync, 400);
+        });
+
+        /* ── Fullscreen ── */
+        fullscreenBtn.addEventListener('click', () => {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(e => console.warn(e));
+            } else {
+                document.exitFullscreen();
+            }
+        });
+
+        document.addEventListener('fullscreenchange', () => {
+            const full = !!document.fullscreenElement;
+            document.body.classList.toggle('is-fullscreen', full);
+            fsEnter.style.display = full ? 'none'  : 'block';
+            fsExit.style.display  = full ? 'block' : 'none';
+        });
+
+        /* ── Start ── */
+        sync();
+        setInterval(sync, 3000);
+    </script>
+</body>
+</html>

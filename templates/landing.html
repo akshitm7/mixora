@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mixora — Elevate Your Music Experience</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.0/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.0/ScrollTrigger.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/vanilla-tilt/1.8.0/vanilla-tilt.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <style>
+    :root {
+        --bg:      #050505;
+        --surface: #111;
+        --green:   #1DB954;
+        --green-dim: rgba(29,185,84,0.15);
+        --glow:    rgba(29,185,84,0.35);
+        --text:    #ffffff;
+        --muted:   #888;
+        --border:  rgba(255,255,255,0.07);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; cursor: none; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        overflow-x: hidden;
+        -webkit-font-smoothing: antialiased;
+    }
+
+    /* ════════════════════════════════
+       Custom cursor
+    ════════════════════════════════ */
+    .cursor-dot, .cursor-ring {
+        position: fixed; top: 0; left: 0;
+        border-radius: 50%;
+        pointer-events: none;
+        z-index: 9999;
+        transform: translate(-50%,-50%);
+        transition: background 0.25s;
+    }
+    .cursor-dot  { width:8px; height:8px; background: var(--green); }
+    .cursor-ring { width:38px; height:38px; border:2px solid var(--glow);
+                   transition: width 0.2s, height 0.2s, background 0.2s; }
+
+    /* ════════════════════════════════
+       Background canvases
+    ════════════════════════════════ */
+    #aurora-canvas, #particle-canvas {
+        position: fixed;
+        inset: 0;
+        width: 100%; height: 100%;
+        pointer-events: none;
+        z-index: -1;
+    }
+    #aurora-canvas  { z-index: -2; opacity: 0.7; }
+    #particle-canvas { z-index: -1; opacity: 0.85; }
+
+    /* ════════════════════════════════
+       Fixed background glow
+    ════════════════════════════════ */
+    .bg-glow {
+        position: fixed; inset: 0; z-index: -3;
+        background: radial-gradient(ellipse 70% 55% at 15% -5%, rgba(29,185,84,0.14) 0%, transparent 55%),
+                    radial-gradient(ellipse 60% 50% at 85% 105%, rgba(29,185,84,0.10) 0%, transparent 55%),
+                    radial-gradient(ellipse 40% 40% at 50% 50%, rgba(29,185,84,0.04) 0%, transparent 70%);
+    }
+
+    /* ════════════════════════════════
+       Layout helpers
+    ════════════════════════════════ */
+    .container { max-width: 1200px; margin: 0 auto; padding: 0 2rem; }
+
+    .section { padding: 7rem 0; position: relative; }
+
+    .section-label {
+        display: inline-flex; align-items: center; gap: 10px;
+        font-size: 0.78rem; font-weight: 700; letter-spacing: 0.15em;
+        text-transform: uppercase; color: var(--green);
+        margin-bottom: 1.4rem;
+    }
+    .section-label::before {
+        content: ''; display: block; width: 24px; height: 2px; background: var(--green); border-radius: 2px;
+    }
+
+    /* ════════════════════════════════
+       HERO
+    ════════════════════════════════ */
+    .hero {
+        min-height: 100vh;
+        display: flex; flex-direction: column;
+        align-items: center; justify-content: center;
+        text-align: center;
+        padding: 6rem 2rem 3rem;
+        position: relative; overflow: hidden;
+    }
+
+    /* Floating music notes */
+    .note {
+        position: absolute;
+        font-size: 1.6rem;
+        opacity: 0;
+        animation: float-note linear infinite;
+        color: var(--green);
+        filter: blur(0.5px);
+        pointer-events: none;
+        z-index: 0;
+    }
+
+    @keyframes float-note {
+        0%   { opacity: 0; transform: translateY(0) rotate(0deg) scale(0.8); }
+        10%  { opacity: 0.35; }
+        90%  { opacity: 0.2; }
+        100% { opacity: 0; transform: translateY(-110vh) rotate(30deg) scale(1.1); }
+    }
+
+    .hero-badge {
+        display: inline-flex; align-items: center; gap: 10px;
+        padding: 8px 20px;
+        background: var(--green-dim); border: 1px solid rgba(29,185,84,0.35);
+        border-radius: 50px; font-weight: 600; font-size: 0.88rem; color: var(--green);
+        margin-bottom: 2rem; backdrop-filter: blur(10px);
+        opacity: 0; transform: translateY(16px);
+        position: relative; z-index: 2;
+    }
+
+    .badge-dot {
+        width: 7px; height: 7px; background: var(--green); border-radius: 50%;
+        box-shadow: 0 0 8px var(--green);
+        animation: pulse-dot 2s infinite;
+    }
+
+    @keyframes pulse-dot {
+        0%,100% { box-shadow: 0 0 0 0 var(--glow); }
+        50%      { box-shadow: 0 0 0 8px transparent; }
+    }
+
+    .hero h1 {
+        font-size: clamp(3.8rem, 10vw, 8.5rem);
+        line-height: 0.92; margin-bottom: 1.6rem; font-weight: 900;
+        letter-spacing: -0.04em;
+        background: linear-gradient(175deg, #fff 30%, rgba(255,255,255,0.55) 100%);
+        -webkit-background-clip: text; background-clip: text;
+        -webkit-text-fill-color: transparent;
+        opacity: 0; transform: translateY(28px);
+        position: relative; z-index: 2;
+    }
+
+    .hero h1 em {
+        font-style: normal;
+        background: linear-gradient(135deg, var(--green), #4ade80);
+        -webkit-background-clip: text; background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .hero p {
+        font-size: clamp(1.05rem, 2vw, 1.35rem); color: var(--muted);
+        max-width: 560px; margin: 0 auto 2.5rem; line-height: 1.7;
+        opacity: 0; transform: translateY(18px);
+        position: relative; z-index: 2;
+    }
+
+    .hero-btns {
+        display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;
+        opacity: 0; transform: translateY(16px);
+        position: relative; z-index: 2;
+    }
+
+    .btn-primary {
+        display: inline-flex; align-items: center; gap: 10px;
+        background: var(--text); color: var(--bg);
+        padding: 16px 36px; border-radius: 100px;
+        font-weight: 700; font-size: 1rem;
+        border: none; position: relative; overflow: hidden;
+        transition: all 0.4s cubic-bezier(0.25,1,0.5,1);
+    }
+    .btn-primary::before {
+        content: ''; position: absolute; inset: 0;
+        background: var(--green); transform: translateY(100%);
+        transition: transform 0.4s cubic-bezier(0.25,1,0.5,1); z-index: 0;
+    }
+    .btn-primary:hover::before  { transform: translateY(0); }
+    .btn-primary:hover { color:#fff; box-shadow: 0 12px 36px var(--glow); transform: scale(1.04); }
+    .btn-primary span { position: relative; z-index: 1; }
+
+    .btn-secondary {
+        display: inline-flex; align-items: center; gap: 10px;
+        background: transparent; color: var(--text);
+        padding: 16px 36px; border-radius: 100px;
+        font-weight: 600; font-size: 1rem;
+        border: 1px solid var(--border);
+        transition: all 0.3s;
+    }
+    .btn-secondary:hover { border-color: rgba(255,255,255,0.25); background: rgba(255,255,255,0.05); }
+
+    /* Animated scroll cue */
+    .scroll-cue {
+        position: absolute; bottom: 2.5rem; left: 50%; transform: translateX(-50%);
+        display: flex; flex-direction: column; align-items: center; gap: 8px;
+        font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted);
+        animation: fade-bounce 2.5s ease-in-out infinite;
+        z-index: 2;
+    }
+    .scroll-cue svg { width: 20px; height: 20px; opacity: 0.5; }
+    @keyframes fade-bounce {
+        0%,100% { opacity:0.4; transform: translateX(-50%) translateY(0); }
+        50%      { opacity:1;   transform: translateX(-50%) translateY(6px); }
+    }
+
+    /* ════════════════════════════════
+       MARQUEE
+    ════════════════════════════════ */
+    .marquee-section { width: 100%; overflow: hidden; margin: 0; position: relative; z-index: 5; }
+    .marquee-wrapper {
+        width: 120%; margin-left: -10%;
+        background: var(--green); color: #000;
+        padding: 1rem 0; transform: rotate(-2deg);
+        display: flex; overflow: hidden;
+        box-shadow: 0 8px 40px rgba(29,185,84,0.3);
+        border-top: 1px solid rgba(255,255,255,0.3);
+        border-bottom: 1px solid rgba(255,255,255,0.3);
+    }
+    .marquee-content { display: flex; white-space: nowrap; animation: marquee-scroll 25s linear infinite; }
+    .marquee-item {
+        font-size: 1.3rem; font-weight: 800; letter-spacing: 0.1em;
+        text-transform: uppercase; padding: 0 2rem;
+        display: flex; align-items: center; gap: 1.8rem;
+    }
+    .marquee-sep { display:inline-block; width:10px; height:10px; background:#000; border-radius:50%; }
+    @keyframes marquee-scroll {
+        from { transform: translateX(0); }
+        to   { transform: translateX(-50%); }
+    }
+
+    /* ════════════════════════════════
+       PLAYER MOCKUP SHOWCASE
+    ════════════════════════════════ */
+    .showcase { display: flex; justify-content: center; margin: 1rem 0; opacity: 0; }
+
+    .player-mockup {
+        width: 100%; max-width: 780px;
+        background: rgba(18,18,18,0.65);
+        border: 1px solid rgba(255,255,255,0.09);
+        border-radius: 28px; padding: 1.8rem;
+        backdrop-filter: blur(30px);
+        box-shadow: 0 40px 80px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.05);
+    }
+
+    .mockup-header {
+        display: flex; justify-content: space-between; align-items: center;
+        margin-bottom: 1.4rem; padding-bottom: 1rem;
+        border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+    .mockup-dots { display: flex; gap: 7px; align-items: center; }
+    .mockup-dots span { width: 11px; height: 11px; border-radius: 50%; }
+    .mockup-dots span:nth-child(1) { background: #ff5f56; }
+    .mockup-dots span:nth-child(2) { background: #ffbd2e; }
+    .mockup-dots span:nth-child(3) { background: #27c93f; }
+
+    .mockup-header-center { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+    .mockup-live-label {
+        font-size: 0.68rem; font-weight: 700; letter-spacing: 0.15em;
+        text-transform: uppercase; color: var(--green);
+    }
+    .mockup-song-row { display: flex; align-items: center; gap: 8px; }
+    .mockup-song-title { font-size: 0.9rem; font-weight: 700; }
+    .mockup-song-artist { font-size: 0.82rem; color: var(--muted); }
+
+    .waveform { display: flex; align-items: center; gap: 3px; height: 20px; }
+    .waveform-bar { width: 3px; border-radius: 2px; background: var(--green); animation: wv 1.2s ease-in-out infinite; }
+    .waveform-bar:nth-child(1){height:5px;  animation-delay:0s;}
+    .waveform-bar:nth-child(2){height:13px; animation-delay:0.15s;}
+    .waveform-bar:nth-child(3){height:19px; animation-delay:0.3s;}
+    .waveform-bar:nth-child(4){height:11px; animation-delay:0.45s;}
+    .waveform-bar:nth-child(5){height:17px; animation-delay:0.6s;}
+    .waveform-bar:nth-child(6){height:7px;  animation-delay:0.75s;}
+    .waveform-bar:nth-child(7){height:15px; animation-delay:0.9s;}
+    @keyframes wv {
+        0%,100%{transform:scaleY(0.35);opacity:0.5;}
+        50%{transform:scaleY(1);opacity:1;}
+    }
+
+    .mockup-body { display: flex; align-items: center; gap: 1.5rem; }
+    .mockup-cover {
+        width: 180px; height: 180px; flex-shrink: 0;
+        border-radius: 16px; background: linear-gradient(135deg,#1DB954,#0d1f3c);
+        position: relative; overflow: hidden;
+        box-shadow: 0 16px 40px rgba(0,0,0,0.4);
+    }
+    .mockup-cover::after {
+        content:''; position:absolute; top:0; left:-100%; width:60%; height:100%;
+        background: linear-gradient(to right, transparent, rgba(255,255,255,0.18), transparent);
+        transform:skewX(-20deg); animation:shine 4s infinite;
+    }
+    @keyframes shine { 0%{left:-100%;} 25%{left:200%;} 100%{left:200%;} }
+
+    .mockup-info { flex: 1; }
+    .mockup-bar { height: 20px; background: rgba(255,255,255,0.06); border-radius: 6px; margin-bottom: 10px; }
+    .mockup-bar.short { width: 55%; }
+    .mockup-progress-wrap {
+        height: 5px; background: rgba(255,255,255,0.08); border-radius: 10px;
+        margin: 1.2rem 0 1.4rem; position: relative;
+    }
+    .mockup-progress-fill {
+        position:absolute; top:0; left:0; height:100%;
+        width: 42%; background: var(--green); border-radius: 10px;
+    }
+    .mockup-btns { display: flex; justify-content: center; gap: 16px; }
+    .mockup-btn { width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,0.04); }
+    .mockup-btn.play-btn { width: 60px; height: 60px; background: #fff; }
+
+    /* ════════════════════════════════
+       STATS
+    ════════════════════════════════ */
+    .stats-strip {
+        display: flex; justify-content: center;
+        border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+        margin: 2rem 0 0;
+    }
+    .stat-item { text-align: center; padding: 2.5rem 4rem; border-right: 1px solid var(--border); }
+    .stat-item:last-child { border-right: none; }
+    .stat-num {
+        font-size: clamp(2.2rem, 4vw, 3.8rem); font-weight: 900; letter-spacing: -0.04em;
+        line-height: 1; margin-bottom: 0.4rem;
+    }
+    .stat-num span {
+        background: linear-gradient(135deg, var(--green), #4ade80);
+        -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .stat-lbl { font-size: 0.8rem; color: var(--muted); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+
+    /* ════════════════════════════════
+       HOW IT WORKS
+    ════════════════════════════════ */
+    .steps-grid {
+        display: grid; grid-template-columns: repeat(3,1fr); gap: 1px;
+        background: var(--border); border: 1px solid var(--border); border-radius: 24px;
+        overflow: hidden; opacity: 0;
+    }
+    .step-card {
+        background: var(--bg); padding: 3rem 2.5rem;
+        transition: background 0.3s;
+        position: relative;
+    }
+    .step-card:hover { background: rgba(29,185,84,0.03); }
+
+    .step-number {
+        font-size: 4.5rem; font-weight: 900; letter-spacing: -0.05em;
+        color: rgba(255,255,255,0.04); line-height: 1; margin-bottom: 1.5rem;
+        background: linear-gradient(135deg, var(--green), transparent);
+        -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .step-icon {
+        width: 52px; height: 52px; border-radius: 14px;
+        background: var(--green-dim); color: var(--green);
+        display: flex; align-items: center; justify-content: center;
+        margin-bottom: 1.4rem;
+    }
+    .step-icon svg { width: 24px; height: 24px; fill: currentColor; }
+    .step-card h3 { font-size: 1.25rem; margin-bottom: 0.75rem; font-weight: 700; }
+    .step-card p  { font-size: 0.95rem; color: var(--muted); line-height: 1.7; }
+    .step-connector {
+        position: absolute; top: 3.8rem; right: -1px;
+        width: 2px; height: 40px; background: linear-gradient(to bottom, var(--green), transparent);
+    }
+
+    @media (max-width: 768px) {
+        .steps-grid { grid-template-columns: 1fr; }
+        .step-connector { display: none; }
+    }
+
+    /* ════════════════════════════════
+       FEATURE CARDS
+    ════════════════════════════════ */
+    .features {
+        display: grid; grid-template-columns: repeat(auto-fit, minmax(300px,1fr));
+        gap: 1.5rem; opacity: 0;
+    }
+    .feature-card {
+        background: var(--card-bg, rgba(255,255,255,0.025));
+        border: 1px solid var(--border); border-radius: 22px;
+        padding: 2.5rem 2rem; position: relative; overflow: hidden;
+        transition: background 0.3s, border-color 0.3s, transform 0.3s;
+    }
+    .feature-card:hover { background: rgba(255,255,255,0.045); border-color: rgba(255,255,255,0.15); }
+    .feature-card::after {
+        content: ''; position: absolute; inset: 0;
+        background: radial-gradient(circle at var(--mx,50%) var(--my,50%), rgba(29,185,84,0.07) 0%, transparent 60%);
+        opacity: 0; transition: opacity 0.3s; pointer-events: none;
+    }
+    .feature-card:hover::after { opacity: 1; }
+
+    .feature-icon {
+        width: 56px; height: 56px; border-radius: 16px;
+        background: var(--green-dim); color: var(--green);
+        display: flex; align-items: center; justify-content: center;
+        margin-bottom: 1.6rem; transition: background 0.3s;
+    }
+    .feature-card:hover .feature-icon { background: rgba(29,185,84,0.25); }
+    .feature-icon svg { width: 26px; height: 26px; stroke: currentColor; fill: none; stroke-width: 2; }
+    .feature-card h3 { font-size: 1.3rem; margin-bottom: 0.8rem; }
+    .feature-card p  { font-size: 0.95rem; color: var(--muted); line-height: 1.7; }
+
+    /* ════════════════════════════════
+       TESTIMONIALS
+    ════════════════════════════════ */
+    .testimonials-section { background: rgba(255,255,255,0.01); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+    .testimonials-grid {
+        display: grid; grid-template-columns: repeat(3,1fr); gap: 1.5rem; opacity: 0;
+    }
+    .testimonial-card {
+        background: var(--surface); border: 1px solid var(--border);
+        border-radius: 20px; padding: 2rem;
+        transition: border-color 0.3s;
+    }
+    .testimonial-card:hover { border-color: rgba(29,185,84,0.3); }
+    .stars { color: var(--green); font-size: 1rem; margin-bottom: 1rem; letter-spacing: 2px; }
+    .testimonial-card blockquote { font-size: 0.95rem; color: rgba(255,255,255,0.75); line-height: 1.7; margin-bottom: 1.5rem; font-style: italic; }
+    .testimonial-author { display: flex; align-items: center; gap: 12px; }
+    .author-avatar {
+        width: 40px; height: 40px; border-radius: 50%;
+        background: linear-gradient(135deg, var(--green), #0d3a1f);
+        display: flex; align-items: center; justify-content: center;
+        font-weight: 700; font-size: 0.9rem;
+    }
+    .author-name { font-weight: 700; font-size: 0.9rem; }
+    .author-tag  { font-size: 0.78rem; color: var(--muted); }
+
+    @media (max-width: 768px) { .testimonials-grid { grid-template-columns: 1fr; } }
+
+    /* ════════════════════════════════
+       INTERACTIVE EQUALIZER BAND
+    ════════════════════════════════ */
+    .eq-section {
+        text-align: center; padding: 5rem 0;
+        border-top: 1px solid var(--border);
+    }
+    .eq-visual {
+        display: flex; align-items: flex-end; justify-content: center;
+        gap: 6px; height: 100px; margin: 3rem auto;
+        max-width: 400px;
+    }
+    .eq-bar {
+        flex: 1; max-width: 24px; border-radius: 4px 4px 0 0;
+        background: linear-gradient(to top, var(--green), #4ade80);
+        animation: eq-move ease-in-out infinite alternate;
+        cursor: pointer; transition: filter 0.2s;
+    }
+    .eq-bar:hover { filter: brightness(1.4); }
+    .eq-bar:nth-child(1){ height:40%; animation-duration:0.9s; animation-delay:0s; }
+    .eq-bar:nth-child(2){ height:70%; animation-duration:1.1s; animation-delay:0.1s; }
+    .eq-bar:nth-child(3){ height:90%; animation-duration:0.7s; animation-delay:0.2s; }
+    .eq-bar:nth-child(4){ height:55%; animation-duration:1.3s; animation-delay:0.3s; }
+    .eq-bar:nth-child(5){ height:80%; animation-duration:0.85s;animation-delay:0.15s;}
+    .eq-bar:nth-child(6){ height:45%; animation-duration:1.0s; animation-delay:0.25s;}
+    .eq-bar:nth-child(7){ height:65%; animation-duration:0.75s;animation-delay:0.05s;}
+    .eq-bar:nth-child(8){ height:35%; animation-duration:1.2s; animation-delay:0.35s;}
+    .eq-bar:nth-child(9){ height:75%; animation-duration:0.95s;animation-delay:0.18s;}
+    .eq-bar:nth-child(10){height:50%; animation-duration:1.1s; animation-delay:0.08s;}
+    .eq-bar:nth-child(11){height:85%; animation-duration:0.8s; animation-delay:0.22s;}
+    .eq-bar:nth-child(12){height:60%; animation-duration:1.05s;animation-delay:0.12s;}
+    @keyframes eq-move {
+        from { transform: scaleY(0.35); opacity: 0.7; }
+        to   { transform: scaleY(1);    opacity: 1; }
+    }
+
+    /* ════════════════════════════════
+       FOOTER CTA
+    ════════════════════════════════ */
+    .footer-cta {
+        text-align: center; padding: 7rem 0;
+        background: radial-gradient(ellipse at bottom center, rgba(29,185,84,0.1) 0%, transparent 60%);
+        border-top: 1px solid var(--border);
+    }
+    .footer-cta h2 { font-size: clamp(2.4rem, 5vw, 4rem); margin-bottom: 1.2rem; }
+    .footer-cta p { color: var(--muted); max-width: 480px; margin: 0 auto 2.8rem; line-height: 1.7; }
+
+    </style>
+</head>
+<body>
+
+<!-- Custom cursor -->
+<div class="cursor-dot"></div>
+<div class="cursor-ring" id="cursor-ring"></div>
+
+<!-- Fixed background glow -->
+<div class="bg-glow"></div>
+
+<!-- Aurora wave canvas (bottom layer) -->
+<canvas id="aurora-canvas"></canvas>
+
+<!-- Three.js particle field (top layer) -->
+<canvas id="particle-canvas"></canvas>
+
+<!-- ══════════════════════════════════════
+     HERO
+══════════════════════════════════════ -->
+<section class="hero" id="hero">
+    <!-- Floating music notes (JS-generated) -->
+    <div id="notes-container"></div>
+
+    <div class="hero-badge">
+        <span class="badge-dot"></span>
+        Powered by Spotify API
+    </div>
+
+    <h1>Music,<br><em>Reimagined.</em></h1>
+    <p>Mixora transforms your listening session into a living, breathing visual experience. Every track, every color, every moment — alive.</p>
+
+    <div class="hero-btns">
+        <button onclick="startListening()" class="btn-primary hover-target" id="start-btn">
+            <span>Start Listening</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" style="position:relative;z-index:1"><path d="M8 5v14l11-7z"/></svg>
+        </button>
+        <a href="#showcase" class="btn-secondary hover-target">
+            See it in action
+        </a>
+    </div>
+
+    <div class="scroll-cue">
+        <span>Scroll</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+    </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     MARQUEE
+══════════════════════════════════════ -->
+<div class="marquee-section">
+    <div class="marquee-wrapper">
+        <div class="marquee-content">
+            <div class="marquee-item">THE FUTURE OF MUSIC <span class="marquee-sep"></span> ELEVATE YOUR SOUND <span class="marquee-sep"></span> MIXORA <span class="marquee-sep"></span> IMMERSIVE PLAYER <span class="marquee-sep"></span> SPOTIFY POWERED <span class="marquee-sep"></span></div>
+            <div class="marquee-item">THE FUTURE OF MUSIC <span class="marquee-sep"></span> ELEVATE YOUR SOUND <span class="marquee-sep"></span> MIXORA <span class="marquee-sep"></span> IMMERSIVE PLAYER <span class="marquee-sep"></span> SPOTIFY POWERED <span class="marquee-sep"></span></div>
+            <div class="marquee-item">THE FUTURE OF MUSIC <span class="marquee-sep"></span> ELEVATE YOUR SOUND <span class="marquee-sep"></span> MIXORA <span class="marquee-sep"></span> IMMERSIVE PLAYER <span class="marquee-sep"></span> SPOTIFY POWERED <span class="marquee-sep"></span></div>
+            <div class="marquee-item">THE FUTURE OF MUSIC <span class="marquee-sep"></span> ELEVATE YOUR SOUND <span class="marquee-sep"></span> MIXORA <span class="marquee-sep"></span> IMMERSIVE PLAYER <span class="marquee-sep"></span> SPOTIFY POWERED <span class="marquee-sep"></span></div>
+        </div>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     PLAYER SHOWCASE
+══════════════════════════════════════ -->
+<section class="section" id="showcase" style="padding-top:5rem;">
+    <div class="container">
+        <p class="section-label">Live Preview</p>
+        <div class="showcase">
+            <div class="player-mockup hover-target" data-tilt data-tilt-max="5" data-tilt-speed="400" data-tilt-glare data-tilt-max-glare="0.15">
+                <div class="mockup-header">
+                    <div class="mockup-dots">
+                        <span></span><span></span><span></span>
+                    </div>
+                    <div class="mockup-header-center">
+                        <div class="mockup-live-label">● Live Now</div>
+                        <div class="mockup-song-row">
+                            <div class="waveform">
+                                <div class="waveform-bar"></div><div class="waveform-bar"></div><div class="waveform-bar"></div>
+                                <div class="waveform-bar"></div><div class="waveform-bar"></div><div class="waveform-bar"></div><div class="waveform-bar"></div>
+                            </div>
+                            <span class="mockup-song-title">Blinding Lights</span>
+                            <span class="mockup-song-artist">— The Weeknd</span>
+                            <div class="waveform" style="transform:scaleX(-1)">
+                                <div class="waveform-bar"></div><div class="waveform-bar"></div><div class="waveform-bar"></div>
+                                <div class="waveform-bar"></div><div class="waveform-bar"></div><div class="waveform-bar"></div><div class="waveform-bar"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="width:52px"></div>
+                </div>
+
+                <div class="mockup-body">
+                    <div class="mockup-cover"></div>
+                    <div class="mockup-info">
+                        <div class="mockup-bar" style="width:70%"></div>
+                        <div class="mockup-bar short"></div>
+                        <div class="mockup-progress-wrap"><div class="mockup-progress-fill"></div></div>
+                        <div class="mockup-btns">
+                            <div class="mockup-btn"></div>
+                            <div class="mockup-btn play-btn"></div>
+                            <div class="mockup-btn"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats-strip">
+            <div class="stat-item">
+                <div class="stat-num"><span>∞</span></div>
+                <div class="stat-lbl">Tracks Supported</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-num"><span>Real</span>-time</div>
+                <div class="stat-lbl">Colour Theming</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-num">0<span>ms</span></div>
+                <div class="stat-lbl">Perceived Delay</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-num"><span>100</span>%</div>
+                <div class="stat-lbl">Free & Open</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     HOW IT WORKS
+══════════════════════════════════════ -->
+<section class="section">
+    <div class="container">
+        <p class="section-label">How It Works</p>
+        <h2 style="font-size:clamp(2rem,4vw,3rem);margin-bottom:3.5rem;max-width:480px">Three steps to your perfect listening space</h2>
+        <div class="steps-grid">
+            <div class="step-card">
+                <div class="step-number">01</div>
+                <div class="step-icon">
+                    <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/></svg>
+                </div>
+                <h3>Connect Spotify</h3>
+                <p>Hit "Start Listening" and log in to Spotify. Mixora gets read-only access to your current session — no data is ever stored.</p>
+                <div class="step-connector"></div>
+            </div>
+            <div class="step-card">
+                <div class="step-number">02</div>
+                <div class="step-icon">
+                    <svg viewBox="0 0 24 24"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+                </div>
+                <h3>Play Any Track</h3>
+                <p>Start playing music in the Spotify app — on any device. Mixora syncs in real-time and pulls in the artwork instantly.</p>
+                <div class="step-connector"></div>
+            </div>
+            <div class="step-card">
+                <div class="step-number">03</div>
+                <div class="step-icon">
+                    <svg viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zm0 12.5c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+                </div>
+                <h3>Experience It</h3>
+                <p>Watch the player transform — album art takes over, colors shift, background animations synchronize with the mood of the song.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     EQUALIZER VISUALIZER INTERLUDE
+══════════════════════════════════════ -->
+<div class="eq-section">
+    <div class="container">
+        <p class="section-label" style="justify-content:center">Audio-Reactive Design</p>
+        <h2 style="font-size:clamp(1.8rem,3.5vw,2.8rem)">Your music, but <em style="font-style:normal;color:var(--green)">visual</em></h2>
+        <div class="eq-visual" id="eq-visual">
+            <div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div>
+            <div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div>
+            <div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div>
+            <div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div>
+        </div>
+        <p style="color:var(--muted);max-width:440px;margin:0 auto;font-size:0.95rem;line-height:1.7">The entire interface reacts to every track you play — dominant album colours bleed into animated orbs that breathe slowly around you.</p>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     FEATURES
+══════════════════════════════════════ -->
+<section class="section">
+    <div class="container">
+        <p class="section-label">Core Features</p>
+        <h2 style="font-size:clamp(2rem,4vw,3rem);margin-bottom:3rem">Everything you need.<br>Nothing you don't.</h2>
+        <div class="features" id="features">
+            <div class="feature-card hover-target" data-tilt data-tilt-max="8" data-tilt-glare data-tilt-max-glare="0.08">
+                <div class="feature-icon">
+                    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+                </div>
+                <h3>Adaptive Colour UI</h3>
+                <p>The interface extracts and applies dominant colours from your album art in real-time, transforming the whole page palette for every song.</p>
+            </div>
+            <div class="feature-card hover-target" data-tilt data-tilt-max="8" data-tilt-glare data-tilt-max-glare="0.08">
+                <div class="feature-icon">
+                    <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                </div>
+                <h3>Cinematic Fullscreen</h3>
+                <p>Go fullscreen and let the album art bleed across your entire display with animated orbs and a vivid, alive background.</p>
+            </div>
+            <div class="feature-card hover-target" data-tilt data-tilt-max="8" data-tilt-glare data-tilt-max-glare="0.08">
+                <div class="feature-icon">
+                    <svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                </div>
+                <h3>Full Spotify Control</h3>
+                <p>Play, pause, skip, and seek without leaving the page. Everything connects directly to your active Spotify session.</p>
+            </div>
+            <div class="feature-card hover-target" data-tilt data-tilt-max="8" data-tilt-glare data-tilt-max-glare="0.08">
+                <div class="feature-icon">
+                    <svg viewBox="0 0 24 24"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+                </div>
+                <h3>Smart Track Scroll</h3>
+                <p>Long song names or artist names gently scroll into view on hover so you always know exactly what's playing.</p>
+            </div>
+            <div class="feature-card hover-target" data-tilt data-tilt-max="8" data-tilt-glare data-tilt-max-glare="0.08">
+                <div class="feature-icon">
+                    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                </div>
+                <h3>Always In Sync</h3>
+                <p>Polling syncs playback state, progress, and track info every 3 seconds — seamlessly updating the UI as you skip tracks.</p>
+            </div>
+            <div class="feature-card hover-target" data-tilt data-tilt-max="8" data-tilt-glare data-tilt-max-glare="0.08">
+                <div class="feature-icon">
+                    <svg viewBox="0 0 24 24"><path d="M12 22c5.52 0 10-4.48 10-10S17.52 2 12 2 2 6.48 2 12s4.48 10 10 10z"/><path d="m9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                </div>
+                <h3>Zero Setup</h3>
+                <p>No desktop app needed. Just log in, press play in Spotify anywhere, and Mixora picks it up instantly.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     TESTIMONIALS
+══════════════════════════════════════ -->
+<section class="section testimonials-section">
+    <div class="container">
+        <p class="section-label">What People Say</p>
+        <h2 style="font-size:clamp(2rem,4vw,3rem);margin-bottom:3rem">Listeners love it</h2>
+        <div class="testimonials-grid" id="testimonials">
+            <div class="testimonial-card hover-target">
+                <div class="stars">★★★★★</div>
+                <blockquote>"The colour shifts when skipping songs actually gave me goosebumps. Nothing else does this."</blockquote>
+                <div class="testimonial-author">
+                    <div class="author-avatar">A</div>
+                    <div>
+                        <div class="author-name">Alex M.</div>
+                        <div class="author-tag">Music Producer</div>
+                    </div>
+                </div>
+            </div>
+            <div class="testimonial-card hover-target">
+                <div class="stars">★★★★★</div>
+                <blockquote>"Keeping Mixora open on a second monitor while working is just… a vibe. It's become ritual."</blockquote>
+                <div class="testimonial-author">
+                    <div class="author-avatar">S</div>
+                    <div>
+                        <div class="author-name">Sara K.</div>
+                        <div class="author-tag">UX Designer</div>
+                    </div>
+                </div>
+            </div>
+            <div class="testimonial-card hover-target">
+                <div class="stars">★★★★★</div>
+                <blockquote>"Finally something that matches the mood of the song visually. The orbs on Peso Pluma just hit different."</blockquote>
+                <div class="testimonial-author">
+                    <div class="author-avatar">R</div>
+                    <div>
+                        <div class="author-name">Rishi P.</div>
+                        <div class="author-tag">CS Student</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     FOOTER CTA
+══════════════════════════════════════ -->
+<section class="footer-cta">
+    <div class="container">
+        <h2>Ready to hear it<br><em style="font-style:normal;color:var(--green)">differently?</em></h2>
+        <p>Connect your Spotify account and experience your music library in a whole new light.</p>
+        <button onclick="startListening()" class="btn-primary hover-target" style="margin:0 auto">
+            <span>Connect Spotify</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" style="position:relative;z-index:1"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg>
+        </button>
+    </div>
+</section>
+
+<script>
+    // ── Custom Cursor ──────────────────
+    const dot  = document.querySelector('.cursor-dot');
+    const ring = document.getElementById('cursor-ring');
+    let mouseX = window.innerWidth / 2, mouseY = window.innerHeight / 2;
+    window.addEventListener('mousemove', e => {
+        mouseX = e.clientX; mouseY = e.clientY;
+        dot.style.left = e.clientX + 'px'; dot.style.top = e.clientY + 'px';
+        ring.animate({ left: e.clientX + 'px', top: e.clientY + 'px' }, { duration: 450, fill: 'forwards' });
+    });
+    document.querySelectorAll('.hover-target').forEach(el => {
+        el.addEventListener('mouseenter', () => { ring.style.width='56px'; ring.style.height='56px'; ring.style.background='rgba(29,185,84,0.08)'; });
+        el.addEventListener('mouseleave', () => { ring.style.width='38px'; ring.style.height='38px'; ring.style.background='transparent'; });
+    });
+
+    // ══════════════════════════════════════════
+    // AURORA WAVE BACKGROUND
+    // ══════════════════════════════════════════
+    (function() {
+        const canvas = document.getElementById('aurora-canvas');
+        const ctx = canvas.getContext('2d');
+        let W, H, t = 0;
+
+        function resize() {
+            W = canvas.width  = window.innerWidth;
+            H = canvas.height = window.innerHeight;
+        }
+        resize();
+        window.addEventListener('resize', resize);
+
+        const waves = [
+            { amp: 90,  freq: 0.0012, speed: 0.0008, y: 0.55, alpha: 0.12, color: '29,185,84'  },
+            { amp: 70,  freq: 0.0018, speed: 0.0012, y: 0.65, alpha: 0.09, color: '29,185,84'  },
+            { amp: 110, freq: 0.0009, speed: 0.0006, y: 0.45, alpha: 0.07, color: '100,220,140' },
+            { amp: 50,  freq: 0.0025, speed: 0.002,  y: 0.75, alpha: 0.06, color: '29,185,84'  },
+        ];
+
+        function drawAurora() {
+            ctx.clearRect(0, 0, W, H);
+            waves.forEach(wave => {
+                ctx.beginPath();
+                ctx.moveTo(0, H);
+                for (let x = 0; x <= W; x += 4) {
+                    const y = wave.y * H + Math.sin(x * wave.freq + t * wave.speed * 1000) * wave.amp
+                                        + Math.cos(x * wave.freq * 0.5 + t * wave.speed * 600) * (wave.amp * 0.4);
+                    ctx.lineTo(x, y);
+                }
+                ctx.lineTo(W, H); ctx.closePath();
+                const grad = ctx.createLinearGradient(0, 0, 0, H);
+                grad.addColorStop(0, `rgba(${wave.color},${wave.alpha})`);
+                grad.addColorStop(1, `rgba(${wave.color},0)`);
+                ctx.fillStyle = grad;
+                ctx.fill();
+            });
+            t++;
+            requestAnimationFrame(drawAurora);
+        }
+        drawAurora();
+    })();
+
+    // ══════════════════════════════════════════
+    // THREE.JS PARTICLE FIELD
+    // ══════════════════════════════════════════
+    (function() {
+        const canvas = document.getElementById('particle-canvas');
+        const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+
+        const scene  = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.z = 80;
+
+        // Particle geometry
+        const COUNT = 2200;
+        const positions = new Float32Array(COUNT * 3);
+        const sizes     = new Float32Array(COUNT);
+        for (let i = 0; i < COUNT; i++) {
+            positions[i * 3]     = (Math.random() - 0.5) * 300;
+            positions[i * 3 + 1] = (Math.random() - 0.5) * 200;
+            positions[i * 3 + 2] = (Math.random() - 0.5) * 120;
+            sizes[i] = 0.5 + Math.random() * 1.8;
+        }
+
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        geo.setAttribute('size',     new THREE.BufferAttribute(sizes, 1));
+
+        const mat = new THREE.PointsMaterial({
+            color: 0x1DB954,
+            size: 0.9,
+            sizeAttenuation: true,
+            transparent: true,
+            opacity: 0.55,
+        });
+
+        const particles = new THREE.Points(geo, mat);
+        scene.add(particles);
+
+        // Mouse influence
+        let mx = 0, my = 0;
+        window.addEventListener('mousemove', e => {
+            mx = (e.clientX / window.innerWidth  - 0.5) * 2;
+            my = (e.clientY / window.innerHeight - 0.5) * 2;
+        });
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        let frame = 0;
+        function animate() {
+            requestAnimationFrame(animate);
+            frame++;
+
+            // Slow drift rotation
+            particles.rotation.y = frame * 0.00025 + mx * 0.04;
+            particles.rotation.x = frame * 0.00015 + my * 0.03;
+
+            // Subtle breathing scale
+            const s = 1 + Math.sin(frame * 0.008) * 0.015;
+            particles.scale.set(s, s, s);
+
+            renderer.render(scene, camera);
+        }
+        animate();
+    })();
+
+    // ── Feature card mouse-position glow ──
+    document.querySelectorAll('.feature-card').forEach(card => {
+        card.addEventListener('mousemove', e => {
+            const r = card.getBoundingClientRect();
+            card.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100) + '%');
+            card.style.setProperty('--my', ((e.clientY - r.top)  / r.height * 100) + '%');
+        });
+    });
+
+    // ── Floating Music Notes ──────────────────
+    const notesContainer = document.getElementById('notes-container');
+    const noteChars = ['♪', '♫', '♩', '♬', '🎵', '🎶'];
+    function spawnNote() {
+        const n = document.createElement('span');
+        n.className = 'note';
+        n.textContent = noteChars[Math.floor(Math.random() * noteChars.length)];
+        n.style.left = Math.random() * 100 + '%';
+        n.style.bottom = '-5%';
+        n.style.fontSize = (1 + Math.random() * 1.2) + 'rem';
+        const dur = 8 + Math.random() * 8;
+        n.style.animationDuration = dur + 's';
+        n.style.animationDelay    = '0s';
+        notesContainer.appendChild(n);
+        setTimeout(() => n.remove(), dur * 1000);
+    }
+    setInterval(spawnNote, 1800);
+
+    // ── GSAP Scroll Animations ──────────────────
+    gsap.registerPlugin(ScrollTrigger);
+
+    gsap.timeline()
+        .to('.hero-badge', { y:0, opacity:1, duration:0.8, ease:'power3.out', delay:0.3 })
+        .to('.hero h1',    { y:0, opacity:1, duration:0.9, ease:'power3.out' }, '-=0.5')
+        .to('.hero p',     { y:0, opacity:1, duration:0.8, ease:'power3.out' }, '-=0.6')
+        .to('.hero-btns',  { y:0, opacity:1, duration:0.8, ease:'power3.out' }, '-=0.6');
+
+    gsap.to('.showcase', {
+        scrollTrigger: { trigger:'.showcase', start:'top 80%' },
+        y:-20, opacity:1, duration:1, ease:'power3.out'
+    });
+
+    gsap.to('#features', {
+        scrollTrigger: { trigger:'#features', start:'top 80%' },
+        y:-20, opacity:1, duration:1, ease:'power3.out'
+    });
+
+    gsap.to('.steps-grid', {
+        scrollTrigger: { trigger:'.steps-grid', start:'top 80%' },
+        y:-20, opacity:1, duration:1, ease:'power3.out'
+    });
+
+    gsap.to('#testimonials', {
+        scrollTrigger: { trigger:'#testimonials', start:'top 85%' },
+        y:-20, opacity:1, duration:1, ease:'power3.out'
+    });
+
+    // ── VanillaTilt ──────────────────
+    VanillaTilt.init(document.querySelectorAll('[data-tilt]'));
+
+    // ── Start Listening ──────────────────
+    function startListening() {
+        const btn = document.getElementById('start-btn') || event.target;
+        if (btn) { btn.style.opacity = '0.7'; btn.style.transform = 'scale(0.97)'; }
+        const iframe = document.createElement('iframe');
+        iframe.style.display = 'none';
+        iframe.src = 'spotify:';
+        document.body.appendChild(iframe);
+        setTimeout(() => { document.body.removeChild(iframe); }, 2000);
+        setTimeout(() => { window.location.href = '/'; }, 500);
+    }
+</script>
+</body>
+</html>
