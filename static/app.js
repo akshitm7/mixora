@@ -336,6 +336,14 @@
         requestAnimationFrame(frame);
     }
 
+    function tellTime() {
+        const now = new Date();
+        $('clock-time').textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        $('clock-date').textContent = now.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' });
+    }
+    tellTime();
+    setInterval(tellTime, 5000);
+
     deck = window.MixoraDeck.create($('deck'), {
         tap: toggle,
         scratchStart: () => { if (state?.can.seek) { scratchFrom = dragAt = position(); $('scratch-time').hidden = false; } },

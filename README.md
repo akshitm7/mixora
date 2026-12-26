@@ -22,7 +22,7 @@ build.bat                # creates dist\Mixora.exe
 
 ## What works
 Home page with a playable demo · turntable, cassette, cover art · drag to seek · play, pause, next,
-previous, shuffle, repeat (where the music app allows) · lyrics · Ambient view · history of what you played ·
+previous, shuffle, repeat (where the music app allows) · lyrics · Ambient view (large record, current and next lyric line, clock and date) · history of what you played ·
 nine colour palettes · keyboard shortcuts (`?`).
 
 ## Opening a music app
