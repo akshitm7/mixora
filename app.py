@@ -2,6 +2,7 @@
 import os
 import sys
 import time
+from urllib.parse import quote
 
 import requests
 from flask import Flask, abort, jsonify, render_template, request
@@ -82,6 +83,23 @@ def open_player():
     except OSError:
         return jsonify(ok=False), 500
     return jsonify(ok=True, where='app' if target == link else 'website')
+
+
+@app.post('/api/find')
+def find_song():
+    """Open Spotify's search for a past song. Windows can't ask an app to play a particular one."""
+    body = request.get_json(silent=True) or {}
+    title, artist = body.get('title'), body.get('artist')
+    if not isinstance(title, str) or not isinstance(artist, str) or not title.strip():
+        return jsonify(ok=False), 400
+    words = quote(f'{title[:120]} {artist[:80]}'.strip(), safe='')
+    link, website = PLAYERS['spotify']
+    target = f'{link}search:{words}' if installed(link) else f'{website}/search/{words}'
+    try:
+        os.startfile(target)
+    except OSError:
+        return jsonify(ok=False), 500
+    return jsonify(ok=True, where='app' if target.startswith(link) else 'website')
 
 
 @app.post('/api/command')

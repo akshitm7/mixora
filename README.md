@@ -26,9 +26,14 @@ previous, shuffle, repeat (where the music app allows) · lyrics · history of w
 nine colour palettes · keyboard shortcuts (`?`).
 
 ## The island (desktop app only)
-Minimise Mixora and a small black pill appears at the top of the screen with the cover and song. Point at
-it for previous, play/pause, next and seek; click the cover to bring Mixora back; drag it by the top row.
-Turn it off under Customize.
+While music is loaded and you're in another program, a small black pill sits at the top of the screen with
+the cover, song and the lyric line being sung. Point at it for previous, play/pause, next and seek; scroll
+over it for volume; click the cover to bring Mixora back; drag it by the top row. It hides for anything
+full screen. Under Customize choose In other apps, Minimised only, or Never.
+
+## Played songs
+Click a song under Played to open Spotify's search for it, then press play there. Windows gives no way to
+start a particular song.
 
 ## Volume
 This is the playing app's level in the Windows volume mixer, so the app's own slider does not move. In a

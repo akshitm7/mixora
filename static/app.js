@@ -57,6 +57,18 @@
         } catch (_) { toast('Lost contact. Is app.py still running?'); }
     }
 
+    async function findSong({ title, artist }) {
+        try {
+            const res = await fetch('/api/find', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-Mixora': '1' },
+                body: JSON.stringify({ title, artist }),
+            });
+            const data = await res.json();
+            toast(data.ok ? `Searching Spotify for it${data.where === 'website' ? ' in your browser' : ''}. Press play there.` : "Couldn't open Spotify");
+        } catch (_) { toast('Lost contact. Is app.py still running?'); }
+    }
+
     function toggle() {
         if (!state?.track || !state.can.toggle) return;
         const at = position(), value = !playing(), now = performance.now();
@@ -115,8 +127,11 @@
     try { history = JSON.parse(localStorage.getItem('anywhere.history')) || []; } catch (_) {}
     function renderHistory() {
         $('history').replaceChildren(...history.map((h) => {
-            const card = document.createElement('div');
+            const card = document.createElement('button');
+            card.type = 'button';
             card.className = 'card';
+            card.title = `Find ${h.title} in Spotify`;
+            card.addEventListener('click', () => findSong(h));
             const img = document.createElement('img');
             img.alt = '';
             if (h.art) img.src = h.art;

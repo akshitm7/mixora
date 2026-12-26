@@ -7,7 +7,7 @@
     const THEMES = ['match', 'soft', 'night', 'midnight', 'forest', 'paper', 'rose', 'sand', 'contrast'];
     const prefs = {
         mode: 'deck', style: 'vinyl', theme: 'match', lyricSize: 'm',
-        offset: 0, motion: 'full', island: 'on',
+        offset: 0, motion: 'full', island: 'away',
     };
     let chosen = false;
     try {
@@ -17,6 +17,7 @@
     if (!MODES.includes(prefs.mode)) prefs.mode = 'deck';
     if (!STYLES.includes(prefs.style)) prefs.style = 'vinyl';
     if (!THEMES.includes(prefs.theme)) prefs.theme = 'match';
+    if (!['away', 'mini', 'off'].includes(prefs.island)) prefs.island = 'away';
 
     const body = document.body;
     const $ = (id) => document.getElementById(id);
@@ -42,7 +43,7 @@
     function tellIsland() {
         if (!window.pywebview?.api?.island) return;
         $('island-field').hidden = false;
-        window.pywebview.api.island(prefs.island !== 'off');
+        window.pywebview.api.island(prefs.island);
     }
     window.addEventListener('pywebviewready', tellIsland);
 

@@ -1,4 +1,8 @@
-"""The island: a small pill at the top of the screen with the current song, shown while Mixora is minimised."""
+"""The island: a small pill at the top of the screen with the current song, for when you're not looking at Mixora.
+
+Two ways, chosen in Customize: only while Mixora is minimised ('mini'), or also whenever you're in another
+program and music is loaded ('away'). It steps aside for anything full screen.
+"""
 import ctypes
 import threading
 import time
@@ -6,13 +10,15 @@ from ctypes import wintypes
 
 import webview
 
-SMALL = (340, 52, 26)   # width, height, corner radius (before screen scaling)
+SMALL = (360, 52, 26)   # width, height, corner radius (before screen scaling)
 LARGE = (420, 156, 30)
 
 TOPMOST = -1
 NOACTIVATE, SHOWWINDOW = 0x0010, 0x0040
 EXSTYLE, TOOLWINDOW, NEVER_FOCUS = -20, 0x00000080, 0x08000000
 RESTORE, NEAREST_MONITOR = 9, 2
+MODES = ('mini', 'away', 'off')
+BUSY_STATES = (2, 3, 4)  # full-screen program, full-screen game, presentation
 
 
 class MonitorInfo(ctypes.Structure):
@@ -30,10 +36,20 @@ user32.GetWindowLongW.argtypes = [wintypes.HWND, ctypes.c_int]
 user32.SetWindowLongW.argtypes = [wintypes.HWND, ctypes.c_int, ctypes.c_long]
 user32.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
 gdi32.CreateRoundRectRgn.restype = wintypes.HRGN
+user32.GetForegroundWindow.restype = wintypes.HWND
+user32.SetForegroundWindow.argtypes = [wintypes.HWND]
+user32.IsIconic.argtypes = [wintypes.HWND]
 
 
 def handle(window):
     return window.native.Handle.ToInt64()
+
+
+def full_screen():
+    """Is something full screen (a film, a game, a slideshow)? The island must not sit on it."""
+    state = ctypes.c_int()
+    ctypes.windll.shell32.SHQueryUserNotificationState(ctypes.byref(state))
+    return state.value in BUSY_STATES
 
 
 class Api:
@@ -49,27 +65,72 @@ class Api:
         self._island.open_main()
 
     def dismiss(self):
-        self._island.hide()
+        self._island.dismiss()
 
-    def enable(self, on):
-        self._island.enable(bool(on))
+    def mode(self, mode):
+        self._island.set_mode(mode)
 
 
 class Island:
-    def __init__(self, main, url):
+    def __init__(self, main, url, has_music):
         self.main = main
-        self.enabled = True
+        self.has_music = has_music
+        self.mode = 'away'
         self.shown = False
         self.large = False
+        self._dismissed = False  # closed with its ×: stay away until Mixora has been used again
+        self._away = 0           # checks in a row that wanted it, so a passing click doesn't flash it
         self._spot = None  # (centre x, top) once it has been on screen, so a dragged island stays put
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()
+        self._stop = threading.Event()
         self.window = webview.create_window(
             'Mixora island', url, width=SMALL[0], height=SMALL[1], min_size=(1, 1), frameless=True,
             easy_drag=False, on_top=True, hidden=True, background_color='#000000', js_api=Api(self))
-        main.events.minimized += self.show
-        main.events.restored += self.hide
-        main.events.maximized += self.hide
+        main.events.shown += self._start
         main.events.closed += self.close
+
+    def _start(self, *_):
+        threading.Thread(target=self._watch, daemon=True).start()
+
+    def _watch(self):
+        self._stop.wait(2)  # let both windows finish opening
+        while not self._stop.is_set():
+            try:
+                self.update()
+            except Exception as e:  # never let one bad look end the watching
+                print(f'Mixora: island: {e!r}', flush=True)
+            self._stop.wait(.3)
+
+    def wanted(self):
+        main = handle(self.main)
+        minimised = bool(user32.IsIconic(main))
+        front = user32.GetForegroundWindow()
+        if front == main and not minimised:
+            self._dismissed = False
+            return False
+        if self.mode == 'off' or self._dismissed or full_screen():
+            return False
+        if minimised:
+            return True
+        if self.mode != 'away' or (self.shown and front == handle(self.window)):
+            return self.shown and self.mode == 'away'
+        return self.has_music()
+
+    def update(self):
+        with self._lock:
+            want = self.wanted()
+            self._away = self._away + 1 if want else 0
+            if want and not self.shown and self._away >= 2:
+                self.show()
+            elif not want and self.shown:
+                self.hide()
+
+    def set_mode(self, mode):
+        self.mode = mode if mode in MODES else 'away'
+
+    def dismiss(self):
+        self._dismissed = True
+        self.hide()
 
     def _rect(self):
         rect = wintypes.RECT()
@@ -98,9 +159,7 @@ class Island:
         if not on:
             self.hide()
 
-    def show(self, *_):
-        if not self.enabled:
-            return
+    def show(self):
         with self._lock:
             hwnd = handle(self.window)
             # No taskbar button, and clicking it leaves the keyboard with whatever you're working in.
@@ -115,7 +174,7 @@ class Island:
             self.shown = True
         self._tell()
 
-    def hide(self, *_):
+    def hide(self):
         if not self.shown:
             return
         with self._lock:
@@ -154,5 +213,6 @@ class Island:
         user32.SetForegroundWindow(hwnd)
 
     def close(self, *_):
+        self._stop.set()
         self.shown = False
         self.window.destroy()
