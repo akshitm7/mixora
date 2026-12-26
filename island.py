@@ -11,13 +11,15 @@ from ctypes import wintypes
 import webview
 
 SMALL = (360, 52, 26)   # width, height, corner radius (before screen scaling)
-LARGE = (420, 156, 30)
+LARGE = (420, 156, 44)
 
 TOPMOST = -1
 NOACTIVATE, SHOWWINDOW = 0x0010, 0x0040
 EXSTYLE, TOOLWINDOW, NEVER_FOCUS = -20, 0x00000080, 0x08000000
 RESTORE, NEAREST_MONITOR = 9, 2
 MODES = ('mini', 'away', 'off')
+# How Windows 11 decorates a window: (attribute, value) to square corners, no border, no backdrop material.
+PLAIN = ((33, 1), (34, 0xFFFFFFFE), (38, 1))
 BUSY_STATES = (2, 3, 4)  # full-screen program, full-screen game, presentation
 
 
@@ -43,6 +45,13 @@ user32.IsIconic.argtypes = [wintypes.HWND]
 
 def handle(window):
     return window.native.Handle.ToInt64()
+
+
+def undecorate(hwnd):
+    """Stop Windows drawing anything of its own around the island: what's left of its grey
+    corners and outline ignores the rounded shape."""
+    for attribute, value in PLAIN:
+        ctypes.windll.dwmapi.DwmSetWindowAttribute(wintypes.HWND(hwnd), attribute, ctypes.byref(wintypes.DWORD(value)), 4)
 
 
 def full_screen():
@@ -83,9 +92,10 @@ class Island:
         self._spot = None  # (centre x, top) once it has been on screen, so a dragged island stays put
         self._lock = threading.RLock()
         self._stop = threading.Event()
+        # shadow=False: the window shadow shows as grey patches behind the rounded corners.
         self.window = webview.create_window(
             'Mixora island', url, width=SMALL[0], height=SMALL[1], min_size=(1, 1), frameless=True,
-            easy_drag=False, on_top=True, hidden=True, background_color='#000000', js_api=Api(self))
+            easy_drag=False, on_top=True, hidden=True, shadow=False, background_color='#000000', js_api=Api(self))
         main.events.shown += self._start
         main.events.closed += self.close
 
@@ -166,8 +176,10 @@ class Island:
             user32.SetWindowLongW(hwnd, EXSTYLE, user32.GetWindowLongW(hwnd, EXSTYLE) | TOOLWINDOW | NEVER_FOCUS)
             if self._spot is None:
                 self._spot = self._home()
+            undecorate(hwnd)
             front = user32.GetForegroundWindow()
             self.window.show()
+            undecorate(hwnd)  # showing it can switch the backdrop back on
             self.large = False
             self._place(*self._scaled(SMALL))
             user32.SetForegroundWindow(front)
