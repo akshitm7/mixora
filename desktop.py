@@ -32,13 +32,29 @@ def serve():
     return server.server_port
 
 
+class Bridge:
+    """What the page may ask the window to do. A web page can't make this window full screen itself."""
+
+    def __init__(self):
+        self._window = None
+        self._full = False
+
+    def fullscreen(self, on=None):
+        want = not self._full if on is None else bool(on)
+        if want != self._full:
+            self._window.toggle_fullscreen()
+            self._full = want
+        return self._full
+
+
 def main():
     if sys.stdout is None:  # a windowed .exe has no console to print to
         os.makedirs(DATA, exist_ok=True)
         sys.stdout = sys.stderr = open(os.path.join(DATA, 'log.txt'), 'a', encoding='utf8', buffering=1)
     port = serve()
-    webview.create_window('Mixora', f'http://127.0.0.1:{port}/', width=1200, height=760, min_size=(420, 620),
-                          background_color='#D3DEE8')
+    bridge = Bridge()
+    bridge._window = webview.create_window('Mixora', f'http://127.0.0.1:{port}/', width=1200, height=760,
+                                           min_size=(420, 620), background_color='#D3DEE8', js_api=bridge)
     # private_mode=False keeps the chosen look and the history between launches.
     webview.start(private_mode=False, storage_path=DATA)
 

@@ -8,8 +8,25 @@ from winrt.windows.storage.streams import DataReader
 PLAYING = 4
 
 
+VIDEO = 2  # MediaPlaybackType.Video
+# Video apps often claim to be playing "music" (Netflix does), so name them.
+VIDEO_APPS = ('netflix', 'primevideo', 'amazonvideo', 'disney', 'hotstar', 'jiocinema', 'zunevideo')
+
+
+async def is_music(session):
+    """Mixora is for music: not a video app, not marked as video, and it names an artist."""
+    if any(word in session.source_app_user_model_id.lower() for word in VIDEO_APPS):
+        return False
+    kind = session.get_playback_info().playback_type
+    if kind is not None and int(kind) == VIDEO:
+        return False
+    props = await session.try_get_media_properties_async()
+    return bool(props.artist.strip())
+
+
 async def _sessions():
-    return list((await Manager.request_async()).get_sessions())
+    everything = (await Manager.request_async()).get_sessions()
+    return [s for s in everything if await is_music(s)]
 
 
 async def _find(app_id):

@@ -11,7 +11,7 @@ import media
 # Inside the packaged .exe the pages are unpacked to a temporary folder.
 HERE = getattr(sys, '_MEIPASS', os.path.dirname(os.path.abspath(__file__)))
 app = Flask(__name__, template_folder=os.path.join(HERE, 'templates'), static_folder=os.path.join(HERE, 'static'))
-PORT = 8890
+PORT = int(os.environ.get('MIXORA_PORT', 8890))
 
 
 @app.before_request

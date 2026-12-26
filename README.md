@@ -26,6 +26,8 @@ previous, shuffle, repeat (where the music app allows) · lyrics · Ambient view
 nine colour palettes · keyboard shortcuts (`?`).
 
 ## Limits
+- Music only: video apps (Netflix and the like), items marked as video and items with no artist are
+  ignored. That also hides untagged local files. A browser video that names a channel still looks like a song.
 - Windows only. Each music app shares different things; some ignore "previous" or seek.
 - No search, playlists, queue or liked songs: Windows does not provide them.
 - Tested with the Spotify app and Amazon Music in Chrome on one computer.

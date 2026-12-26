@@ -52,6 +52,8 @@
     }
 
     function toggleFullscreen() {
+        // In the desktop app the window does it; in a browser the page can.
+        if (window.pywebview?.api?.fullscreen) return void window.pywebview.api.fullscreen();
         if (document.fullscreenElement) document.exitFullscreen();
         else document.documentElement.requestFullscreen().catch(() => {});
     }

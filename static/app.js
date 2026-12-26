@@ -242,7 +242,7 @@
         const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
         const done = (fn) => { e.preventDefault(); fn(); };
         const prefs = window.MixoraPrefs;
-        if (key === 'Escape') { closeApps(); $('help').hidden = true; prefs.toggleSettings(false); return; }
+        if (key === 'Escape') { window.pywebview?.api?.fullscreen(false); closeApps(); $('help').hidden = true; prefs.toggleSettings(false); return; }
         switch (key) {
             case ' ': return done(toggle);
             case 'ArrowLeft': return done(() => (e.shiftKey ? step('previous') : seek(position() - 5)));
