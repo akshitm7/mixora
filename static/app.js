@@ -8,6 +8,7 @@
     let scratchFrom = null, dragAt = null, shown = '', deck = null;
     let wantPlaying = null, wantSeek = null, wantSong = null; // shown until the app catches up
     let pendingHistory = null;
+    let lastTrackAt = 0;
 
     const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
     const playing = () => (wantPlaying ? wantPlaying.value : !!state?.playing);
@@ -144,16 +145,46 @@
     }
 
     /* ─── Song changes ─── */
+    const ART_CHECKS = [600, 1500, 3500]; // ms after a change
+    let artMark = '', artUrl = '', artTimers = [];
+
+    /** Apps often publish the new title before the new cover, so look again a few times. */
+    async function loadArt(key, app, entry) {
+        let blob;
+        try {
+            const res = await fetch(`/api/art?app=${encodeURIComponent(app)}&n=${Date.now()}`);
+            if (!res.ok) return;
+            blob = await res.blob();
+        } catch (_) { return; }
+        if (song !== key) return;
+        const bytes = new Uint8Array(await blob.arrayBuffer());
+        let hash = bytes.length;
+        for (let i = 0; i < bytes.length; i++) hash = (hash * 31 + bytes[i]) | 0;
+        const mark = `${key}|${hash}`;
+        if (mark === artMark || song !== key) return;
+        artMark = mark;
+        if (artUrl) URL.revokeObjectURL(artUrl);
+        artUrl = URL.createObjectURL(blob);
+        deck.setRecord(mark, artUrl);
+        $('mini-cover').src = artUrl;
+        const img = new Image();
+        img.onload = () => {
+            if (song !== key || artMark !== mark) return;
+            entry.art = thumbnail(img);
+            if (history[0]?.title === entry.title) { history[0].art = entry.art; renderHistory(); }
+            try { palette = thief.getPalette(img, 6).map(([r, g, b]) => chroma(r, g, b)); } catch (_) {}
+            applyTheme();
+        };
+        img.src = artUrl;
+    }
+
     function changeSong(next) {
         const key = songKey(next);
         if (key === song) return;
         song = key;
         wantSeek = null;
-        palette = null;
+        artTimers.forEach(clearTimeout);
         const t = next.track;
-        const url = t.artwork ? `/api/art?app=${encodeURIComponent(next.app)}&k=${encodeURIComponent(key)}` : '';
-        deck.setRecord(key, url);
-        if (url) $('mini-cover').src = url; else $('mini-cover').removeAttribute('src');
         const appName = next.apps.find((a) => a.id === next.app)?.name || '';
         const entry = { title: t.title || 'Untitled', artist: t.artist, app: appName, when: Date.now() };
         // Wait a few seconds so skipped songs don't fill the history.
@@ -162,16 +193,16 @@
         // it has an artist and lasts between 1 and 12 minutes.
         const music = !!t.artist && next.length >= 60 && next.length <= 720;
         if (music) pendingHistory = setTimeout(() => { if (song === key) remember(entry); }, 5000);
-        if (url) {
-            const img = new Image();
-            img.onload = () => {
-                if (song !== key) return;
-                entry.art = thumbnail(img);
-                try { palette = thief.getPalette(img, 6).map(([r, g, b]) => chroma(r, g, b)); } catch (_) {}
-                applyTheme();
-            };
-            img.src = url;
-        } else applyTheme();
+        if (t.artwork) {
+            loadArt(key, next.app, entry);
+            artTimers = ART_CHECKS.map((ms) => setTimeout(() => loadArt(key, next.app, entry), ms));
+        } else {
+            artMark = '';
+            palette = null;
+            deck.setRecord(key, '');
+            $('mini-cover').removeAttribute('src');
+            applyTheme();
+        }
         window.MixoraLyrics.load(music ? {
             id: key, name: t.title, artist: t.artist, artists: t.artist, album: t.album,
             duration_ms: Math.round(next.length * 1000),
@@ -210,6 +241,10 @@
         try {
             const next = await (await fetch('/api/now' + (chosen ? `?app=${encodeURIComponent(chosen)}` : ''))).json();
             const now = performance.now();
+            // Between two songs an app can briefly report nothing. Don't flash the empty screen.
+            const gap = !next.track || (chosen && next.app !== chosen);
+            if (gap && state?.track && now - lastTrackAt < 1500) return;
+            if (next.track) lastTrackAt = now;
             state = next;
             seenAt = now;
             chosen = next.app || null; // stick with one app, so pausing it doesn't jump to another
@@ -241,7 +276,7 @@
             b.type = 'button';
             b.className = 'dev-row' + (a.id === state.app ? ' active' : '');
             b.textContent = a.name;
-            b.addEventListener('click', () => { chosen = a.id; song = null; wantPlaying = wantSeek = wantSong = null; closeApps(); poll(); });
+            b.addEventListener('click', () => { chosen = a.id; lastTrackAt = 0; song = null; wantPlaying = wantSeek = wantSong = null; closeApps(); poll(); });
             return b;
         }));
         if (!list.length) $('device-list').textContent = 'No music app is playing.';
@@ -332,6 +367,12 @@
     bindScrub();
     renderHistory();
     render();
-    (function loop() { poll().finally(() => setTimeout(loop, document.hidden ? 3000 : 400)); })();
+    // Look often, and even more often while waiting for a skip or near the end of a song.
+    (function loop() {
+        poll().finally(() => {
+            const eager = wantSong || (playing() && state?.length && state.length - position() < 3);
+            setTimeout(loop, document.hidden ? 3000 : eager ? 80 : 200);
+        });
+    })();
     requestAnimationFrame(frame);
 })();
