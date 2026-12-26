@@ -25,6 +25,10 @@ Home page with a playable demo · turntable, cassette, cover art · drag to seek
 previous, shuffle, repeat (where the music app allows) · lyrics · Ambient view · history of what you played ·
 nine colour palettes · keyboard shortcuts (`?`).
 
+## Opening a music app
+When nothing is playing, the player offers **Open Spotify**: the desktop app if
+installed, otherwise the website. You press play there.
+
 ## Limits
 - Music only: video apps (Netflix and the like), items marked as video and items with no artist are
   ignored. That also hides untagged local files. A browser video that names a channel still looks like a song.

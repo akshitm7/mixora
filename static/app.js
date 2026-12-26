@@ -44,6 +44,18 @@
         setTimeout(poll, 120);
     }
 
+    async function openPlayer(player, name) {
+        try {
+            const res = await fetch('/api/open', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-Mixora': '1' },
+                body: JSON.stringify({ player }),
+            });
+            const data = await res.json();
+            toast(data.ok ? `Opening ${name}${data.where === 'website' ? ' in your browser' : ''}. Press play there.` : `Couldn't open ${name}`);
+        } catch (_) { toast('Lost contact. Is app.py still running?'); }
+    }
+
     function toggle() {
         if (!state?.track || !state.can.toggle) return;
         const at = position(), value = !playing(), now = performance.now();
@@ -304,6 +316,7 @@
     });
     window.MixoraLyrics.onSeek((ms) => seek(ms / 1000));
     window.addEventListener('mixora:prefs', (e) => { if (e.detail.changed === 'theme') applyTheme(); });
+    document.querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', () => openPlayer(b.dataset.open, b.textContent.replace('Open ', ''))));
     $('play-btn').addEventListener('click', toggle);
     $('prev-btn').addEventListener('click', () => step('previous'));
     $('next-btn').addEventListener('click', () => step('next'));

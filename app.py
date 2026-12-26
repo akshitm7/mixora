@@ -47,6 +47,37 @@ def art():
     return app.response_class(data, mimetype=kind, headers={'Cache-Control': 'no-store'})
 
 
+# Only these can be opened: (the desktop app's link, the website if it isn't installed).
+PLAYERS = {
+    'spotify': ('spotify:', 'https://open.spotify.com'),
+}
+
+
+def installed(link):
+    """True when an app on this computer has registered for this kind of link."""
+    import winreg
+    try:
+        with winreg.OpenKey(winreg.HKEY_CLASSES_ROOT, link.rstrip(':')) as key:
+            winreg.QueryValueEx(key, 'URL Protocol')
+        return True
+    except OSError:
+        return False
+
+
+@app.post('/api/open')
+def open_player():
+    choice = PLAYERS.get((request.get_json(silent=True) or {}).get('player'))
+    if not choice:
+        return jsonify(ok=False), 400
+    link, website = choice
+    target = link if installed(link) else website
+    try:
+        os.startfile(target)
+    except OSError:
+        return jsonify(ok=False), 500
+    return jsonify(ok=True, where='app' if target == link else 'website')
+
+
 @app.post('/api/command')
 def command():
     body = request.get_json(silent=True) or {}
