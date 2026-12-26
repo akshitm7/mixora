@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mixora Anywhere</title>
+    <link href="{{ url_for('static', filename='vendor/fonts.css') }}" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <script src="{{ url_for('static', filename='vendor/color-thief.js') }}"></script>
+    <script src="{{ url_for('static', filename='vendor/chroma.js') }}"></script>
+</head>
+<body class="player is-idle" data-mode="deck" data-style="vinyl">
+
+    <!-- Icon sprite -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></symbol>
+        <symbol id="i-pause" viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></symbol>
+        <symbol id="i-next" viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></symbol>
+        <symbol id="i-prev" viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></symbol>
+        <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></symbol>
+        <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></symbol>
+        <symbol id="i-heart" viewBox="0 0 24 24"><path d="M16.5 3c-1.74 0-3.41.81-4.5 2.09C10.91 3.81 9.24 3 7.5 3 4.42 3 2 5.42 2 8.5c0 3.78 3.4 6.86 8.55 11.54L12 21.35l1.45-1.32C18.6 15.36 22 12.28 22 8.5 22 5.42 19.58 3 16.5 3zm-4.4 15.55l-.1.1-.1-.1C7.14 14.24 4 11.39 4 8.5 4 6.5 5.5 5 7.5 5c1.54 0 3.04.99 3.56 2.36h1.87C13.46 5.99 14.96 5 16.5 5c2 0 3.5 1.5 3.5 3.5 0 2.89-3.14 5.74-7.9 10.05z"/></symbol>
+        <symbol id="i-heart-fill" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></symbol>
+        <symbol id="i-volume" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06A9 9 0 0 0 14 3.23z"/></symbol>
+        <symbol id="i-mute" viewBox="0 0 24 24"><path d="M16.5 12A4.5 4.5 0 0 0 14 8v2.18l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51A8.8 8.8 0 0 0 21 12c0-4.28-3-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.17v2.06a8.99 8.99 0 0 0 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></symbol>
+        <symbol id="i-device" viewBox="0 0 24 24"><path d="M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h7v2H8v2h8v-2h-2v-2h7c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z"/></symbol>
+        <symbol id="i-phone" viewBox="0 0 24 24"><path d="M17 1H7c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-2-2-2zm-5 22c-.83 0-1.5-.67-1.5-1.5S11.17 20 12 20s1.5.67 1.5 1.5S12.83 23 12 23zm5-4H7V5h10v14z"/></symbol>
+        <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M17 2H7c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-5 2c1.1 0 2 .9 2 2s-.9 2-2 2-2-.9-2-2 .9-2 2-2zm0 16c-2.21 0-4-1.79-4-4s1.79-4 4-4 4 1.79 4 4-1.79 4-4 4z"/></symbol>
+        <symbol id="i-queue" viewBox="0 0 24 24"><path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/></symbol>
+        <symbol id="i-keys" viewBox="0 0 24 24"><path d="M20 5H4c-1.1 0-1.99.9-1.99 2L2 17c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm-9 3h2v2h-2V8zm0 3h2v2h-2v-2zM8 8h2v2H8V8zm0 3h2v2H8v-2zm-1 2H5v-2h2v2zm0-3H5V8h2v2zm9 3H8v-2h8v2zm0-3h-2V8h2v2zm3 3h-2v-2h2v2zm0-3h-2V8h2v2z"/></symbol>
+        <symbol id="i-power" viewBox="0 0 24 24"><path d="M13 3h-2v10h2V3zm4.83 2.17l-1.42 1.42A6.92 6.92 0 0 1 19 12c0 3.87-3.13 7-7 7s-7-3.13-7-7c0-2.22 1.04-4.19 2.64-5.47L6.17 5.1A8.95 8.95 0 0 0 3 12c0 4.97 4.03 9 9 9s9-4.03 9-9c0-2.8-1.28-5.3-3.17-6.83z"/></symbol>
+        <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></symbol>
+        <symbol id="i-close" viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></symbol>
+        <symbol id="i-note" viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></symbol>
+        <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/></symbol>
+        <symbol id="i-expand" viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></symbol>
+        <symbol id="i-search" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14z"/></symbol>
+        <symbol id="i-spin" viewBox="0 0 24 24"><path d="M12 4V2A10 10 0 0 0 2 12h2a8 8 0 0 1 8-8z"/></symbol>
+    </svg>
+
+    <header class="topbar">
+        <a class="logo" href="/" title="Home">MIXORA</a>
+        <nav class="modes" aria-label="View (V)"><button type="button" data-pref="mode" data-value="deck">Playing</button><button type="button" data-pref="mode" data-value="lyrics">Lyrics</button><button type="button" data-pref="mode" data-value="history">Played</button><button type="button" data-pref="mode" data-value="ambient">Ambient</button></nav>
+        <div class="topbar-right">
+            <button id="device-pill" class="pill" aria-haspopup="true" aria-expanded="false" title="Switch music app (D)">
+                <span class="pill-dot" id="device-dot"></span>
+                <svg class="i" aria-hidden="true"><use id="device-icon" href="#i-device"/></svg>
+                <span id="device-name">Connecting…</span>
+            </button>
+            <button id="settings-btn" class="icon-btn" aria-label="Customize (C)" title="Customize (C)"><svg class="i" aria-hidden="true"><use href="#i-sliders"/></svg></button>
+            <button id="fullscreen-btn" class="icon-btn" aria-label="Full screen (F)" title="Full screen (F)"><svg class="i" aria-hidden="true"><use href="#i-expand"/></svg></button>
+            <button id="help-btn" class="icon-btn" aria-label="Keyboard shortcuts (?)" title="Shortcuts (?)"><svg class="i" aria-hidden="true"><use href="#i-keys"/></svg></button>
+        </div>
+    </header>
+
+    <main class="stage">
+        <section class="deck" id="deck" aria-label="Record deck">
+            {% include '_deck.html' %}
+            <output class="scratch-time" id="scratch-time" hidden></output>
+        </section>
+
+        <section class="words">
+            <div class="now-info" id="now-info">
+                <h1 class="title" id="title">Waiting for playback</h1>
+                <div class="byline">
+                    <p class="artist" id="artist">&nbsp;</p>
+                </div>
+                <p class="context" id="context-label"></p>
+            </div>
+
+            <div class="idle" id="idle">
+                <h2>Nothing playing</h2>
+                <p id="idle-text">Start a song in any music app or website on this computer.</p>
+            </div>
+
+            <div class="lyrics" aria-label="Lyrics">
+                <div class="lyrics-scroll" id="lyrics-scroll" tabindex="0"></div>
+            </div>
+        </section>
+
+        <section class="history" aria-label="Played">
+            <h2 class="greeting">What you played</h2>
+            <p class="history-note">Songs seen while Mixora was open, from any app. Kept only in this browser.</p>
+            <div class="history-grid" id="history"></div>
+            <button type="button" class="btn-ghost" id="history-clear">Clear this list</button>
+        </section>
+    </main>
+
+    <footer class="bar">
+        <div class="mini">
+            <img id="mini-cover" alt="">
+            <div>
+                <div class="mini-title" id="mini-title">—</div>
+                <div class="mini-artist" id="mini-artist"></div>
+            </div>
+        </div>
+
+        <div class="bar-center">
+            <div class="controls">
+                <button class="ctl" id="shuffle-btn" aria-label="Shuffle (S)" title="Shuffle (S)"><svg class="i" aria-hidden="true"><use href="#i-shuffle"/></svg></button>
+                <button class="ctl" id="prev-btn" aria-label="Previous (Shift+←)" title="Previous (Shift+←)"><svg class="i" aria-hidden="true"><use href="#i-prev"/></svg></button>
+                <button class="ctl play" id="play-btn" aria-label="Play or pause (Space)" title="Play / pause (Space)">
+                    <svg class="i" aria-hidden="true"><use id="play-icon" href="#i-play"/></svg>
+                </button>
+                <button class="ctl" id="next-btn" aria-label="Next (Shift+→)" title="Next (Shift+→)"><svg class="i" aria-hidden="true"><use href="#i-next"/></svg></button>
+                <button class="ctl" id="repeat-btn" aria-label="Repeat (R)" title="Repeat (R)">
+                    <svg class="i" aria-hidden="true"><use href="#i-repeat"/></svg>
+                    <span class="repeat-one" id="repeat-one" hidden>1</span>
+                </button>
+            </div>
+            <div class="scrub-row">
+                <span id="t-now">0:00</span>
+                <div class="scrub" id="scrub" role="slider" aria-label="Seek" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+                    <div class="scrub-track"><div class="scrub-fill" id="scrub-fill"></div></div>
+                    <div class="scrub-thumb" id="scrub-thumb"></div>
+                </div>
+                <span id="t-total">0:00</span>
+            </div>
+        </div>
+        <div class="volume"></div>
+    </footer>
+
+    <div class="scrim" id="scrim"></div>
+
+    <aside class="drawer settings" id="settings" aria-label="Customize">
+        <div class="drawer-head"><h2>Customize</h2></div>
+        <div class="settings-body">
+            <fieldset><legend>Player style</legend><div class="style-cards"><button type="button" class="style-card" data-pref="style" data-value="cover"><span class="glyph glyph-cover" aria-hidden="true"></span>Cover art</button><button type="button" class="style-card" data-pref="style" data-value="vinyl"><span class="glyph glyph-vinyl" aria-hidden="true"></span>Turntable</button><button type="button" class="style-card" data-pref="style" data-value="cassette"><span class="glyph glyph-cassette" aria-hidden="true"></span>Cassette</button></div></fieldset>
+            <fieldset><legend>Colours</legend><div class="theme-cards"><button type="button" class="theme-card" data-pref="theme" data-value="match" style="--t-ink:#C43D22;--t-text:#FFF7EA;--t-accent:#FFC15E"><span class="chip chip-match" aria-hidden="true">Aa<b></b></span>Match song</button><button type="button" class="theme-card" data-pref="theme" data-value="soft" style="--t-ink:#2A2230;--t-text:#F2EEE8;--t-accent:#D9A8C7"><span class="chip" aria-hidden="true">Aa<b></b></span>Soft tint</button><button type="button" class="theme-card" data-pref="theme" data-value="night" style="--t-ink:#0D0D10;--t-text:#F3F1ED;--t-accent:#FF8A66"><span class="chip" aria-hidden="true">Aa<b></b></span>Night</button><button type="button" class="theme-card" data-pref="theme" data-value="midnight" style="--t-ink:#0F172A;--t-text:#E2E8F0;--t-accent:#5CC8FF"><span class="chip" aria-hidden="true">Aa<b></b></span>Midnight</button><button type="button" class="theme-card" data-pref="theme" data-value="forest" style="--t-ink:#10231B;--t-text:#E8F1EA;--t-accent:#9BE08F"><span class="chip" aria-hidden="true">Aa<b></b></span>Forest</button><button type="button" class="theme-card" data-pref="theme" data-value="paper" style="--t-ink:#F4F1EC;--t-text:#18151A;--t-accent:#A8391F"><span class="chip" aria-hidden="true">Aa<b></b></span>Paper</button><button type="button" class="theme-card" data-pref="theme" data-value="rose" style="--t-ink:#FBEDEF;--t-text:#3A1620;--t-accent:#B01F4E"><span class="chip" aria-hidden="true">Aa<b></b></span>Rose</button><button type="button" class="theme-card" data-pref="theme" data-value="sand" style="--t-ink:#E9E0CF;--t-text:#2A2318;--t-accent:#7A4E0B"><span class="chip" aria-hidden="true">Aa<b></b></span>Sand</button><button type="button" class="theme-card" data-pref="theme" data-value="contrast" style="--t-ink:#000000;--t-text:#FFFFFF;--t-accent:#FFD400"><span class="chip" aria-hidden="true">Aa<b></b></span>High contrast</button></div></fieldset>
+            <fieldset><legend>Lyrics size</legend><div class="seg"><button type="button" data-pref="lyricSize" data-value="s">Small</button><button type="button" data-pref="lyricSize" data-value="m">Medium</button><button type="button" data-pref="lyricSize" data-value="l">Large</button></div></fieldset>
+            <fieldset><legend>Lyrics timing</legend>
+                <div class="stepper">
+                    <button type="button" data-offset-step="-250">Later</button>
+                    <output id="offset-value">0.00 s</output>
+                    <button type="button" data-offset-step="250">Earlier</button>
+                </div>
+            </fieldset>
+            <fieldset><legend>Motion</legend><div class="seg"><button type="button" data-pref="motion" data-value="full">Full</button><button type="button" data-pref="motion" data-value="reduced">Reduced</button></div></fieldset>
+            <p class="credit">Lyrics from LRCLIB. Music details come from Windows.</p>
+        </div>
+    </aside>
+
+    <!-- Device popover -->
+    <div class="device-pop" id="device-pop" hidden role="menu">
+        <h3>Listen to</h3>
+        <div id="device-list"></div>
+    </div>
+
+    <!-- Shortcuts modal -->
+    <div class="modal-backdrop" id="help" hidden>
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="help-title">
+            <h2 id="help-title">Keyboard</h2>
+            <div class="keys">
+                <div class="key-row">Play / pause <kbd>Space</kbd></div>
+                <div class="key-row">Seek ±5s <kbd>← →</kbd></div>
+                <div class="key-row">Next / previous <kbd>Shift ← →</kbd></div>
+                <div class="key-row">Lyrics, history, views <kbd>V</kbd></div>
+                <div class="key-row">Customize <kbd>C</kbd></div>
+                <div class="key-row">Full screen <kbd>F</kbd></div>
+                <div class="key-row">Switch music app <kbd>D</kbd></div>
+                <div class="key-row">Close / this help <kbd>?</kbd></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-backdrop" id="chooser" hidden>
+        <div class="modal chooser" role="dialog" aria-modal="true" aria-labelledby="chooser-title">
+            <h2 id="chooser-title">Make it yours</h2>
+            <p>Pick how your music looks. You can change this any time with the C key.</p>
+            <fieldset><legend>Player style</legend><div class="style-cards"><button type="button" class="style-card" data-pref="style" data-value="cover"><span class="glyph glyph-cover" aria-hidden="true"></span>Cover art</button><button type="button" class="style-card" data-pref="style" data-value="vinyl"><span class="glyph glyph-vinyl" aria-hidden="true"></span>Turntable</button><button type="button" class="style-card" data-pref="style" data-value="cassette"><span class="glyph glyph-cassette" aria-hidden="true"></span>Cassette</button></div></fieldset>
+            <fieldset><legend>Colours</legend><div class="theme-cards"><button type="button" class="theme-card" data-pref="theme" data-value="match" style="--t-ink:#C43D22;--t-text:#FFF7EA;--t-accent:#FFC15E"><span class="chip chip-match" aria-hidden="true">Aa<b></b></span>Match song</button><button type="button" class="theme-card" data-pref="theme" data-value="soft" style="--t-ink:#2A2230;--t-text:#F2EEE8;--t-accent:#D9A8C7"><span class="chip" aria-hidden="true">Aa<b></b></span>Soft tint</button><button type="button" class="theme-card" data-pref="theme" data-value="night" style="--t-ink:#0D0D10;--t-text:#F3F1ED;--t-accent:#FF8A66"><span class="chip" aria-hidden="true">Aa<b></b></span>Night</button><button type="button" class="theme-card" data-pref="theme" data-value="midnight" style="--t-ink:#0F172A;--t-text:#E2E8F0;--t-accent:#5CC8FF"><span class="chip" aria-hidden="true">Aa<b></b></span>Midnight</button><button type="button" class="theme-card" data-pref="theme" data-value="forest" style="--t-ink:#10231B;--t-text:#E8F1EA;--t-accent:#9BE08F"><span class="chip" aria-hidden="true">Aa<b></b></span>Forest</button><button type="button" class="theme-card" data-pref="theme" data-value="paper" style="--t-ink:#F4F1EC;--t-text:#18151A;--t-accent:#A8391F"><span class="chip" aria-hidden="true">Aa<b></b></span>Paper</button><button type="button" class="theme-card" data-pref="theme" data-value="rose" style="--t-ink:#FBEDEF;--t-text:#3A1620;--t-accent:#B01F4E"><span class="chip" aria-hidden="true">Aa<b></b></span>Rose</button><button type="button" class="theme-card" data-pref="theme" data-value="sand" style="--t-ink:#E9E0CF;--t-text:#2A2318;--t-accent:#7A4E0B"><span class="chip" aria-hidden="true">Aa<b></b></span>Sand</button><button type="button" class="theme-card" data-pref="theme" data-value="contrast" style="--t-ink:#000000;--t-text:#FFFFFF;--t-accent:#FFD400"><span class="chip" aria-hidden="true">Aa<b></b></span>High contrast</button></div></fieldset>
+            <button type="button" class="btn-primary" id="chooser-done">Start listening</button>
+        </div>
+    </div>
+
+    <div class="toasts" id="toasts" aria-live="polite"></div>
+
+    <script src="{{ url_for('static', filename='prefs.js') }}"></script>
+    <script src="{{ url_for('static', filename='lyrics.js') }}"></script>
+    <script src="{{ url_for('static', filename='deck.js') }}"></script>
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

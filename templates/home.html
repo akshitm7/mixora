@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mixora</title>
+    <link href="{{ url_for('static', filename='vendor/fonts.css') }}" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body class="landing" data-style="vinyl">
+    <header>
+        <span class="logo">MIXORA</span>
+        <div class="tabs" role="tablist" aria-label="Try Mixora"><button type="button" role="tab" id="tab-play" aria-controls="panel-play" aria-selected="true" tabindex="0">Play</button><button type="button" role="tab" id="tab-lyrics" aria-controls="panel-lyrics" aria-selected="false" tabindex="-1">Lyrics</button><button type="button" role="tab" id="tab-queue" aria-controls="panel-queue" aria-selected="false" tabindex="-1">History</button><button type="button" role="tab" id="tab-style" aria-controls="panel-style" aria-selected="false" tabindex="-1">Style</button><button type="button" role="tab" id="tab-how" aria-controls="panel-how" aria-selected="false" tabindex="-1">How it works</button></div>
+    </header>
+
+    <main>
+        <div class="demo" id="demo">{% include '_deck.html' %}</div>
+
+        <div class="panels">
+            <section class="panel" role="tabpanel" id="panel-play" aria-labelledby="tab-play">
+                <h1>Play with your music</h1>
+                <p>A more hands-on player for whatever you already listen to. This one works. Try it.</p>
+                <p class="hint" id="hint" role="status">Press the record</p>
+            </section>
+            <section class="panel" role="tabpanel" id="panel-lyrics" aria-labelledby="tab-lyrics" hidden>
+                <div class="lines" id="lines"></div>
+                <p>Lyrics follow the song. Press a line to jump to it.</p>
+            </section>
+            <section class="panel" role="tabpanel" id="panel-queue" aria-labelledby="tab-queue" hidden>
+                <div class="songs-demo" id="songs"></div>
+                <p>The player lists what you've listened to, from any music app. Press a sample to hear it.</p>
+            </section>
+            <section class="panel" role="tabpanel" id="panel-style" aria-labelledby="tab-style" hidden>
+                <div class="style-cards"><button type="button" class="style-card" data-look="style" data-value="vinyl"><span class="glyph glyph-vinyl" aria-hidden="true"></span>Turntable</button><button type="button" class="style-card" data-look="style" data-value="cassette"><span class="glyph glyph-cassette" aria-hidden="true"></span>Cassette</button><button type="button" class="style-card" data-look="style" data-value="cover"><span class="glyph glyph-cover" aria-hidden="true"></span>Cover art</button></div>
+                <div class="theme-cards"><button type="button" class="theme-card" data-look="theme" data-value="match" style="--t-ink:#C43D22;--t-text:#FFF7EA;--t-accent:#FFC15E"><span class="chip chip-match" aria-hidden="true">Aa<b></b></span>Match song</button><button type="button" class="theme-card" data-look="theme" data-value="paper" style="--t-ink:#F4F1EC;--t-text:#18151A;--t-accent:#A8391F"><span class="chip" aria-hidden="true">Aa<b></b></span>Paper</button><button type="button" class="theme-card" data-look="theme" data-value="rose" style="--t-ink:#FBEDEF;--t-text:#3A1620;--t-accent:#B01F4E"><span class="chip" aria-hidden="true">Aa<b></b></span>Rose</button><button type="button" class="theme-card" data-look="theme" data-value="night" style="--t-ink:#0D0D10;--t-text:#F3F1ED;--t-accent:#FF8A66"><span class="chip" aria-hidden="true">Aa<b></b></span>Night</button><button type="button" class="theme-card" data-look="theme" data-value="midnight" style="--t-ink:#0F172A;--t-text:#E2E8F0;--t-accent:#5CC8FF"><span class="chip" aria-hidden="true">Aa<b></b></span>Midnight</button><button type="button" class="theme-card" data-look="theme" data-value="forest" style="--t-ink:#10231B;--t-text:#E8F1EA;--t-accent:#9BE08F"><span class="chip" aria-hidden="true">Aa<b></b></span>Forest</button></div>
+                <p>Mix them how you like. Your player starts with this look.</p>
+            </section>
+            <section class="panel" role="tabpanel" id="panel-how" aria-labelledby="tab-how" hidden>
+                <ol class="steps">
+                    <li><b>Play a song</b>Use your usual music app, or a music site in your browser.</li>
+                    <li><b>Open the player</b>Mixora picks it up from Windows. No account, no login, no subscription of its own.</li>
+                    <li><b>Play from here</b>Skip, drag the record, follow the lyrics and change the look.</li>
+                </ol>
+                <p>To find lyrics, the song's title and artist are sent to lrclib.net. Not affiliated with any music service.</p>
+            </section>
+        </div>
+    </main>
+
+    <footer>
+        <div class="mini-bar">
+            <button type="button" id="prev" aria-label="Previous song"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h2v12H6zm3.500 6l8.500 6V6z"/></svg></button>
+            <button type="button" id="toggle" class="big" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="toggle-icon" d="M8 5v14l11-7z"/></svg></button>
+            <button type="button" id="next" aria-label="Next song"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18l8.500-6L6 6v12zM16 6v12h2V6z"/></svg></button>
+            <span class="song-name" id="song-name"></span>
+            <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Move through the song">
+        </div>
+        <div class="join">
+            <a href="/player" class="btn-primary" id="connect">Open player</a>
+        </div>
+    </footer>
+
+    <script src="{{ url_for('static', filename='deck.js') }}"></script>
+    <script src="{{ url_for('static', filename='home.js') }}"></script>
+</body>
+</html>
