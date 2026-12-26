@@ -22,8 +22,17 @@ build.bat                # creates dist\Mixora.exe
 
 ## What works
 Home page with a playable demo · turntable, cassette, cover art · drag to seek · play, pause, next,
-previous, shuffle, repeat (where the music app allows) · lyrics · Ambient view (large record, current and next lyric line, clock and date) · history of what you played ·
+previous, shuffle, repeat (where the music app allows) · lyrics · history of what you played · volume and mute for the playing app ·
 nine colour palettes · keyboard shortcuts (`?`).
+
+## The island (desktop app only)
+Minimise Mixora and a small black pill appears at the top of the screen with the cover and song. Point at
+it for previous, play/pause, next and seek; click the cover to bring Mixora back; drag it by the top row.
+Turn it off under Customize.
+
+## Volume
+This is the playing app's level in the Windows volume mixer, so the app's own slider does not move. In a
+browser it changes the whole browser. It is hidden when Mixora can't match the app to a sound output.
 
 ## Opening a music app
 When nothing is playing, the player offers **Open Spotify**: the desktop app if
@@ -33,7 +42,7 @@ installed, otherwise the website. You press play there.
 - Music only: video apps (Netflix and the like), items marked as video and items with no artist are
   ignored. That also hides untagged local files. A browser video that names a channel still looks like a song.
 - Windows only. Each music app shares different things; some ignore "previous" or seek.
-- No search, playlists, queue or liked songs: Windows does not provide them.
+- No search, playlists, queue (what's next) or liked songs: Windows does not provide them.
 - Tested with the Spotify app and Amazon Music in Chrome on one computer.
 - Chrome counts as one player and cannot tell websites apart.
 
@@ -44,13 +53,14 @@ History stays on your computer. The app's server only accepts requests from your
 
 ## Code map
 `desktop.py` window · `app.py` local server and lyrics · `media.py` Windows media sessions ·
+`volume.py` app volume · `island.py` the island window ·
 `templates/`, `static/` pages · `check.py` tries every control on your real players (interrupts music).
 
 ## Third-party
-Fonts Bricolage Grotesque and Outfit (SIL Open Font License), color-thief (MIT), chroma.js (BSD and Apache),
+Fonts Bricolage Grotesque and Outfit (SIL Open Font License), pycaw (MIT), color-thief (MIT), chroma.js (BSD and Apache),
 lyrics from LRCLIB (rights to lyrics belong to their owners; check before any commercial use).
 Not affiliated with any music service.
 
 ## Status and next ideas
-Early version. Possible next steps: volume, a mini always-on-top player, tray icon, a signed installer,
+Early version. Possible next steps: tray icon, a signed installer,
 testing more music apps. No licence has been chosen yet.

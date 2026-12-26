@@ -2,12 +2,12 @@
 (() => {
     'use strict';
     const KEY = 'anywhere.prefs';
-    const MODES = ['deck', 'lyrics', 'history', 'ambient'];
+    const MODES = ['deck', 'lyrics', 'history'];
     const STYLES = ['vinyl', 'cover', 'cassette'];
     const THEMES = ['match', 'soft', 'night', 'midnight', 'forest', 'paper', 'rose', 'sand', 'contrast'];
     const prefs = {
         mode: 'deck', style: 'vinyl', theme: 'match', lyricSize: 'm',
-        offset: 0, motion: 'full',
+        offset: 0, motion: 'full', island: 'on',
     };
     let chosen = false;
     try {
@@ -32,10 +32,19 @@
         });
         const out = $('offset-value');
         if (out) out.textContent = (prefs.offset > 0 ? '+' : '') + (prefs.offset / 1000).toFixed(2) + ' s';
+        if (!changed || changed === 'island') tellIsland();
         window.dispatchEvent(new CustomEvent('mixora:prefs', { detail: { changed } }));
         // Layout changed: let the lyrics measure themselves again.
         if (changed === 'mode' || changed === 'lyricSize') requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
     }
+
+    /* The island belongs to the desktop app, so the choice only shows there. */
+    function tellIsland() {
+        if (!window.pywebview?.api?.island) return;
+        $('island-field').hidden = false;
+        window.pywebview.api.island(prefs.island !== 'off');
+    }
+    window.addEventListener('pywebviewready', tellIsland);
 
     function set(key, value) {
         prefs[key] = value;
@@ -85,18 +94,6 @@
         e.stopPropagation(); // player shortcuts wait until the choice is made
     });
     if (!chosen) { $('chooser').hidden = false; $('chooser-done').focus(); }
-
-    /* Ambient view: fade the controls out while the mouse is still. */
-    let idleTimer = null;
-    function wake() {
-        body.classList.remove('ui-hidden');
-        clearTimeout(idleTimer);
-        idleTimer = setTimeout(() => {
-            if (prefs.mode === 'ambient' && !body.classList.contains('settings-open')) body.classList.add('ui-hidden');
-        }, 2800);
-    }
-    ['pointermove', 'pointerdown', 'keydown'].forEach((t) => document.addEventListener(t, wake));
-    wake();
 
     window.MixoraPrefs = { get: () => prefs, set, cycleMode, toggleSettings, toggleFullscreen };
     apply();

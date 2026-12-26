@@ -40,7 +40,7 @@
 
     <header class="topbar">
         <a class="logo" href="/" title="Home">MIXORA</a>
-        <nav class="modes" aria-label="View (V)"><button type="button" data-pref="mode" data-value="deck">Playing</button><button type="button" data-pref="mode" data-value="lyrics">Lyrics</button><button type="button" data-pref="mode" data-value="history">Played</button><button type="button" data-pref="mode" data-value="ambient">Ambient</button></nav>
+        <nav class="modes" aria-label="View (V)"><button type="button" data-pref="mode" data-value="deck">Playing</button><button type="button" data-pref="mode" data-value="lyrics">Lyrics</button><button type="button" data-pref="mode" data-value="history">Played</button></nav>
         <div class="topbar-right">
             <button id="device-pill" class="pill" aria-haspopup="true" aria-expanded="false" title="Switch music app (D)">
                 <span class="pill-dot" id="device-dot"></span>
@@ -87,7 +87,6 @@
             <div class="history-grid" id="history"></div>
             <button type="button" class="btn-ghost" id="history-clear">Clear this list</button>
         </section>
-        <div class="clock"><time id="clock-time"></time><span id="clock-date"></span></div>
     </main>
 
     <footer class="bar">
@@ -121,7 +120,10 @@
                 <span id="t-total">0:00</span>
             </div>
         </div>
-        <div class="volume"></div>
+        <div class="volume" id="volume-box" hidden>
+            <button type="button" class="ctl" id="mute-btn" aria-label="Mute (M)" title="Mute (M)"><svg class="i" aria-hidden="true"><use id="volume-icon" href="#i-volume"/></svg></button>
+            <input type="range" id="volume" min="0" max="100" value="50" aria-label="Volume (↑ ↓)">
+        </div>
     </footer>
 
     <div class="scrim" id="scrim"></div>
@@ -140,6 +142,7 @@
                 </div>
             </fieldset>
             <fieldset><legend>Motion</legend><div class="seg"><button type="button" data-pref="motion" data-value="full">Full</button><button type="button" data-pref="motion" data-value="reduced">Reduced</button></div></fieldset>
+            <fieldset id="island-field" hidden><legend>Island when minimised</legend><div class="seg"><button type="button" data-pref="island" data-value="on">Show</button><button type="button" data-pref="island" data-value="off">Hide</button></div></fieldset>
             <p class="credit">Lyrics from LRCLIB. Music details come from Windows.</p>
         </div>
     </aside>
@@ -157,6 +160,7 @@
             <div class="keys">
                 <div class="key-row">Play / pause <kbd>Space</kbd></div>
                 <div class="key-row">Seek ±5s <kbd>← →</kbd></div>
+                <div class="key-row">Volume / mute <kbd>↑ ↓ M</kbd></div>
                 <div class="key-row">Next / previous <kbd>Shift ← →</kbd></div>
                 <div class="key-row">Lyrics, history, views <kbd>V</kbd></div>
                 <div class="key-row">Customize <kbd>C</kbd></div>

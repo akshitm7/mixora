@@ -269,9 +269,9 @@ body[data-style="cassette"] .look-cassette { display: block; width: var(--d); ma
 .idle h2 { text-wrap: balance; font-family: var(--display); font-weight: 900; font-size: clamp(32px, 3.8vw, 60px); line-height: 1.02; }
 .idle p { color: var(--muted); margin: 12px 0 26px; font-size: 17px; }
 .idle-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-:is(body.player.is-idle[data-mode="deck"], body.player.is-idle[data-mode="lyrics"], body.player.is-idle[data-mode="ambient"]) .stage { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 4vw; }
-body.player.is-idle:is([data-mode="deck"], [data-mode="lyrics"], [data-mode="ambient"]) .deck { display: flex; }
-body.player.is-idle:is([data-mode="deck"], [data-mode="lyrics"], [data-mode="ambient"]) .words { display: flex; align-items: flex-start; text-align: left; }
+:is(body.player.is-idle[data-mode="deck"], body.player.is-idle[data-mode="lyrics"]) .stage { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 4vw; }
+body.player.is-idle:is([data-mode="deck"], [data-mode="lyrics"]) .deck { display: flex; }
+body.player.is-idle:is([data-mode="deck"], [data-mode="lyrics"]) .words { display: flex; align-items: flex-start; text-align: left; }
 body.player.is-idle .lyrics { display: none; }
 body.player:not(.is-idle) .idle { display: none; }
 
@@ -313,9 +313,6 @@ body:is([data-mode="lyrics"], [data-mode="crate"], [data-mode="home"]) .mini { v
 .volume input::-moz-range-thumb { width: 10px; height: 10px; border: 0; border-radius: 50%; background: var(--text); }
 .volume input:disabled { opacity: .25; }
 
-/* Ambient view: controls fade while you're not using them */
-body.ui-hidden { cursor: none; }
-body.ui-hidden .topbar, body.ui-hidden .bar { opacity: 0; pointer-events: none; }
 
 /* ─── Drawers ─── */
 .scrim { position: fixed; inset: 0; z-index: 30; background: rgba(0,0,0,.28); opacity: 0; pointer-events: none; transition: opacity .35s; }
@@ -389,8 +386,7 @@ kbd { font: 500 12px var(--font); padding: 2px 8px; border-radius: 6px; backgrou
     .title, .title.long { font-size: 30px; }
     body[data-mode="deck"] { --ly: 22px; }
     /* Tall scroll padding would push a short lyrics box under the controls. */
-    body:not([data-mode="ambient"]) .lyrics-scroll { padding: 20px 0 48px; }
-    body[data-mode="ambient"] { --ly: 24px; }
+    .lyrics-scroll { padding: 20px 0 48px; }
     .crate { grid-template-columns: minmax(0, 1fr); }
     .next { display: none; }
     .track { grid-template-columns: 36px 48px minmax(0, 1fr) 44px; gap: 10px; }
@@ -404,7 +400,8 @@ kbd { font: 500 12px var(--font); padding: 2px 8px; border-radius: 6px; backgrou
     .searchbar input { font-size: 16px; }
     .modes button { padding: 0 10px; }
     .bar { grid-template-columns: minmax(0, 1fr); padding: 6px 16px 16px; }
-    .mini, .volume { display: none; }
+    .mini { display: none; }
+    .volume { justify-content: center; }
     .device-pop { left: 12px; right: 12px; width: auto; }
     .keys { grid-template-columns: 1fr; }
 }
@@ -506,37 +503,4 @@ a.logo { color: inherit; }
     .songs-demo button { padding-block: 2px; }
     .songs-demo img { width: 32px; height: 32px; }
     #panel-queue > p { display: none; }
-}
-
-/* ─── Ambient: a huge record off the edge, big words, a quiet clock ─── */
-.clock { display: none; }
-body.player[data-mode="ambient"]:not(.is-idle) .clock {
-    display: block; position: fixed; z-index: 2; right: 5vw; bottom: 128px; text-align: right; line-height: 1; transition: bottom .6s var(--ease);
-}
-body.player.ui-hidden[data-mode="ambient"]:not(.is-idle) .clock { bottom: 40px; }
-.clock time { display: block; font-family: var(--display); font-weight: 900; font-size: clamp(40px, 5vw, 88px); font-variant-numeric: tabular-nums; }
-.clock span { display: block; margin-top: 8px; color: var(--muted); font-size: clamp(14px, 1.2vw, 19px); }
-body[data-mode="ambient"] { --ly: clamp(28px, 3vw, 54px); }
-body.player[data-mode="ambient"]:not(.is-idle) .stage { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); grid-template-rows: minmax(0, 1fr); gap: 4vw; padding-left: 0; }
-body[data-mode="ambient"]:not(.is-idle) .deck { --d: min(112vh, 58vw); justify-content: flex-end; }
-body[data-mode="ambient"]:not(.is-idle) .deck .platter { width: var(--d); max-width: none; flex: none; }
-body[data-mode="ambient"][data-style="cover"]:not(.is-idle) .deck,
-body[data-mode="ambient"][data-style="cassette"]:not(.is-idle) .deck { --d: min(72vh, 40vw); justify-content: center; padding-left: 4vw; }
-body[data-mode="ambient"]:not(.is-idle) .words { justify-content: center; padding-bottom: 8vh; }
-body[data-mode="ambient"]:not(.is-idle) .now-info { padding-top: 0; }
-body[data-mode="ambient"]:not(.is-idle) .title, body[data-mode="ambient"]:not(.is-idle) .title.long { font-size: clamp(34px, 4.8vw, 92px); }
-body[data-mode="ambient"]:not(.is-idle) .title.long { font-size: clamp(30px, 3.4vw, 64px); }
-body.player[data-mode="ambient"]:not(.is-idle) .artist { font-size: clamp(20px, 2vw, 36px); }
-body[data-mode="ambient"] .context { display: none; }
-body[data-mode="ambient"] .lyrics { flex: none; height: calc(var(--ly) * 5); margin-top: 4vh; overflow: hidden; }
-body[data-mode="ambient"] .lyrics-scroll { padding: 0 0 calc(var(--ly) * 5); -webkit-mask-image: none; mask-image: none; pointer-events: none; }
-body[data-mode="ambient"] .ln { opacity: 0; }
-body[data-mode="ambient"] .ln.active { opacity: 1; }
-body[data-mode="ambient"] .ln.active + .ln { opacity: .55; }
-@media (max-width: 900px) {
-    body.player[data-mode="ambient"]:not(.is-idle) .stage { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); padding: 0 20px; gap: 8px; }
-    body[data-mode="ambient"]:not(.is-idle) .deck { --d: min(80vw, 32vh); justify-content: center; padding-left: 0; }
-    body[data-mode="ambient"]:not(.is-idle) .words { justify-content: flex-start; padding-bottom: 0; }
-    body[data-mode="ambient"]:not(.is-idle) .title, body[data-mode="ambient"]:not(.is-idle) .title.long { font-size: 30px; }
-    body.player[data-mode="ambient"]:not(.is-idle) .clock { display: none; }
 }

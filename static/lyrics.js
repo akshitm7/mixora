@@ -114,9 +114,8 @@
     function centre(node) {
         if (!node || !box.clientHeight) return;
         const reduced = document.body.dataset.motion === 'reduced';
-        // Short boxes (Ambient) centre the line; tall ones keep it just above the middle.
-        const anchor = document.body.dataset.mode === 'ambient' ? 0 // current line on top, the next one under it
-            : box.clientHeight < 200 ? (box.clientHeight - node.offsetHeight) / 2 : box.clientHeight * 0.4 - node.offsetHeight / 2;
+        // Short boxes centre the line; tall ones keep it just above the middle.
+        const anchor = box.clientHeight < 200 ? (box.clientHeight - node.offsetHeight) / 2 : box.clientHeight * 0.4 - node.offsetHeight / 2;
         box.scrollTo({ top: node.offsetTop - anchor, behavior: reduced ? 'auto' : 'smooth' });
     }
 

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Mixora island</title>
+    <link href="{{ url_for('static', filename='vendor/fonts.css') }}" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='island.css') }}">
+</head>
+<body class="idle">
+    <div class="top pywebview-drag-region">
+        <button type="button" class="art" id="art" aria-label="Open Mixora" title="Open Mixora"><img id="cover" alt=""></button>
+        <div class="names pywebview-drag-region">
+            <div class="title pywebview-drag-region" id="title">Nothing playing</div>
+            <div class="artist pywebview-drag-region" id="artist"></div>
+        </div>
+        <div class="eq pywebview-drag-region" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <button type="button" class="close" id="close" aria-label="Hide until next minimise" title="Hide">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6z"/></svg>
+        </button>
+    </div>
+    <div class="more">
+        <div class="progress">
+            <span id="now">0:00</span>
+            <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Seek">
+            <span id="total">0:00</span>
+        </div>
+        <div class="controls">
+            <button type="button" id="prev" aria-label="Previous"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg></button>
+            <button type="button" id="play" class="play" aria-label="Play or pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="play-shape" d="M8 5v14l11-7z"/></svg></button>
+            <button type="button" id="next" aria-label="Next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 18 8.5-6L6 6zM16 6v12h2V6z"/></svg></button>
+        </div>
+    </div>
+    <script src="{{ url_for('static', filename='vendor/color-thief.js') }}"></script>
+    <script src="{{ url_for('static', filename='island.js') }}"></script>
+</body>
+</html>

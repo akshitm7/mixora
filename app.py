@@ -7,6 +7,7 @@ import requests
 from flask import Flask, abort, jsonify, render_template, request
 
 import media
+import volume
 
 # Inside the packaged .exe the pages are unpacked to a temporary folder.
 HERE = getattr(sys, '_MEIPASS', os.path.dirname(os.path.abspath(__file__)))
@@ -31,6 +32,11 @@ def home():
 @app.get('/player')
 def player():
     return render_template('index.html')
+
+
+@app.get('/island')
+def island():
+    return render_template('island.html')
 
 
 @app.get('/api/now')
@@ -87,6 +93,20 @@ def command():
     if action in ('shuffle', 'repeat') and not isinstance(seconds, int):
         return jsonify(ok=False), 400
     return jsonify(ok=bool(media.command(action, body.get('app'), seconds)))
+
+
+@app.get('/api/volume')
+def get_volume():
+    return jsonify(volume=volume.read(request.args.get('app')))
+
+
+@app.post('/api/volume')
+def set_volume():
+    body = request.get_json(silent=True) or {}
+    level, muted = body.get('level'), body.get('muted')
+    if level is not None and not isinstance(level, (int, float)):
+        return jsonify(ok=False), 400
+    return jsonify(ok=volume.write(body.get('app'), level, muted))
 
 
 # ─── Lyrics (LRCLIB: free, no key) ─────────────────────────────

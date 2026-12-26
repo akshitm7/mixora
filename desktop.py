@@ -9,6 +9,7 @@ import webview
 from werkzeug.serving import make_server
 
 from app import PORT, app
+from island import Island
 
 DATA = os.environ.get('MIXORA_DATA') or os.path.join(os.environ.get('LOCALAPPDATA', os.path.expanduser('~')), 'Mixora')
 
@@ -37,7 +38,12 @@ class Bridge:
 
     def __init__(self):
         self._window = None
+        self._island = None
         self._full = False
+
+    def island(self, on):
+        if self._island:
+            self._island.enable(bool(on))
 
     def fullscreen(self, on=None):
         want = not self._full if on is None else bool(on)
@@ -55,6 +61,7 @@ def main():
     bridge = Bridge()
     bridge._window = webview.create_window('Mixora', f'http://127.0.0.1:{port}/', width=1200, height=760,
                                            min_size=(420, 620), background_color='#D3DEE8', js_api=bridge)
+    bridge._island = Island(bridge._window, f'http://127.0.0.1:{port}/island')
     # private_mode=False keeps the chosen look and the history between launches.
     webview.start(private_mode=False, storage_path=DATA)
 

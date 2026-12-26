@@ -266,6 +266,49 @@
         } finally { busy = false; }
     }
 
+    /* ─── Volume: the playing app's own, as in the Windows volume mixer ─── */
+    let vol = null, volHeld = 0, volBusy = false, volNext = null;
+    function renderVolume() {
+        $('volume-box').hidden = !state?.track || !vol;
+        if (!vol) return;
+        const shownLevel = vol.muted ? 0 : Math.round(vol.level * 100);
+        $('volume').value = shownLevel;
+        $('volume').style.setProperty('--v', `${shownLevel}%`);
+        $('volume').title = `${shownLevel}%`;
+        $('volume-icon').setAttribute('href', shownLevel ? '#i-volume' : '#i-mute');
+        $('mute-btn').setAttribute('aria-pressed', String(vol.muted));
+    }
+    async function readVolume() {
+        const app = state?.app;
+        if (!app || performance.now() < volHeld) return renderVolume();
+        try {
+            const data = await (await fetch(`/api/volume?app=${encodeURIComponent(app)}`)).json();
+            if (app === state?.app && performance.now() >= volHeld) vol = data.volume;
+        } catch (_) {}
+        renderVolume();
+    }
+    /** One request at a time: while dragging, only the latest level matters. */
+    async function writeVolume(change) {
+        if (!vol || !state?.app) return;
+        Object.assign(vol, change);
+        volHeld = performance.now() + 1500;
+        renderVolume();
+        volNext = { ...volNext, ...change, app: state.app };
+        if (volBusy) return;
+        volBusy = true;
+        while (volNext) {
+            const body = volNext;
+            volNext = null;
+            try {
+                const res = await fetch('/api/volume', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Mixora': '1' }, body: JSON.stringify(body) });
+                if (!(await res.json()).ok) toast("Couldn't change that app's volume");
+            } catch (_) { toast('Lost contact. Is app.py still running?'); }
+        }
+        volBusy = false;
+    }
+    const setLevel = (level) => writeVolume({ level: Math.max(0, Math.min(1, level)), muted: false });
+    const toggleMute = () => vol && writeVolume({ muted: !vol.muted });
+
     /* ─── Which music app ─── */
     const pop = $('device-pop');
     const closeApps = () => { pop.hidden = true; $('device-pill').setAttribute('aria-expanded', 'false'); };
@@ -294,6 +337,10 @@
             case ' ': return done(toggle);
             case 'ArrowLeft': return done(() => (e.shiftKey ? step('previous') : seek(position() - 5)));
             case 'ArrowRight': return done(() => (e.shiftKey ? step('next') : seek(position() + 5)));
+            case 'ArrowUp': case 'ArrowDown':
+                if (!vol || prefs.get().mode === 'history') return;
+                return done(() => setLevel((vol.muted ? 0 : vol.level) + (key === 'ArrowUp' ? .05 : -.05)));
+            case 'm': return done(toggleMute);
             case 'v': return done(prefs.cycleMode);
             case 'c': return done(() => prefs.toggleSettings());
             case 'f': return done(prefs.toggleFullscreen);
@@ -336,14 +383,6 @@
         requestAnimationFrame(frame);
     }
 
-    function tellTime() {
-        const now = new Date();
-        $('clock-time').textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        $('clock-date').textContent = now.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' });
-    }
-    tellTime();
-    setInterval(tellTime, 5000);
-
     deck = window.MixoraDeck.create($('deck'), {
         tap: toggle,
         scratchStart: () => { if (state?.can.seek) { scratchFrom = dragAt = position(); $('scratch-time').hidden = false; } },
@@ -372,6 +411,9 @@
     $('scrim').addEventListener('click', () => window.MixoraPrefs.toggleSettings(false));
     document.addEventListener('click', (e) => { if (!pop.hidden && !pop.contains(e.target)) closeApps(); });
     document.addEventListener('keydown', onKey);
+    $('volume').addEventListener('input', (e) => setLevel(e.target.value / 100));
+    $('mute-btn').addEventListener('click', toggleMute);
+    setInterval(() => { if (!document.hidden) readVolume(); }, 1000);
     bindScrub();
     renderHistory();
     render();

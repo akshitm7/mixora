@@ -1,0 +1,47 @@
+/* The island is always black, like part of the screen's edge; the cover supplies the colour. */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root { --accent: #FF8A66; --text: #F6F3EE; --muted: #A8A29C; }
+html, body { height: 100%; overflow: hidden; background: #000; color: var(--text); font: 13px/1.3 'Bricolage Grotesque', 'Segoe UI', sans-serif; user-select: none; }
+button { border: 0; background: none; color: inherit; cursor: pointer; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+svg { width: 22px; height: 22px; fill: currentColor; }
+
+.top { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 18px 0 8px; cursor: grab; }
+.art { flex: none; width: 36px; height: 36px; border-radius: 50%; overflow: hidden; background: #221F1D; }
+.art img { width: 100%; height: 100%; object-fit: cover; }
+.art img:not([src]) { visibility: hidden; }
+.names { flex: 1; min-width: 0; }
+.title, .artist { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.title { font-weight: 700; }
+.artist { color: var(--muted); font-size: 12px; }
+
+.eq { display: flex; align-items: center; gap: 3px; height: 18px; flex: none; }
+.eq i { width: 3px; height: 4px; border-radius: 2px; background: var(--accent); }
+.playing .eq i { animation: bounce .9s ease-in-out infinite alternate; }
+.eq i:nth-child(2) { animation-delay: -.6s; }
+.eq i:nth-child(3) { animation-delay: -.3s; }
+.eq i:nth-child(4) { animation-delay: -.75s; }
+@keyframes bounce { to { height: 18px; } }
+.close { display: none; width: 32px; height: 32px; place-items: center; border-radius: 50%; color: var(--muted); }
+.close svg { width: 16px; height: 16px; }
+
+/* Grown, when the pointer is over it. */
+.more { padding: 0 20px; opacity: 0; visibility: hidden; transition: opacity .15s, visibility .15s; }
+.large .top { height: 68px; padding: 6px 12px 0 14px; }
+.large .art { width: 50px; height: 50px; border-radius: 12px; }
+.large .title { font-size: 15px; }
+.large .eq { display: none; }
+.large .close { display: grid; }
+.large .more { opacity: 1; visibility: visible; }
+.progress { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.progress span { min-width: 30px; text-align: center; }
+.progress input { -webkit-appearance: none; appearance: none; flex: 1; min-width: 0; height: 20px; cursor: pointer;
+    background: linear-gradient(90deg, var(--accent) var(--v, 0%), #35312E var(--v, 0%)) center / 100% 4px no-repeat; }
+.progress input::-webkit-slider-thumb { -webkit-appearance: none; width: 10px; height: 10px; border-radius: 50%; background: var(--text); }
+.controls { display: flex; justify-content: center; align-items: center; gap: 22px; margin-top: 6px; }
+.controls button { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; }
+.controls button:hover, .close:hover { background: #221F1D; }
+.controls .play, .controls .play:hover { background: var(--text); color: #000; }
+button:disabled, input:disabled { opacity: .3; cursor: default; }
+.idle .eq, .idle .more { display: none; }
+@media (prefers-reduced-motion: reduce) { .eq i { animation: none !important; height: 10px; } }
